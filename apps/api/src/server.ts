@@ -1,6 +1,18 @@
-import Fastify from 'fastify';
-import { SHARED_OK } from '@journal/shared';
+import { env } from './env';
+import { buildApp } from './app';
 
-const app = Fastify({ logger: true });
-app.get('/health', async () => ({ ok: true, shared: SHARED_OK }));
-await app.listen({ port: 4000 })
+const app = buildApp();
+
+try {
+  await app.listen({ port: env.PORT, host: '0.0.0.0'});
+} catch (error) {
+  app.log.error(error);
+  process.exit(1);
+}
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, async () => {
+    await app.close();
+    process.exit(0);
+  })
+}
