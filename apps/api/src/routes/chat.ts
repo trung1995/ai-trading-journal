@@ -1,5 +1,15 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { ChatRequest } from '@journal/shared';
+import {
+  convertToModelMessages,
+  createUIMessageStreamResponse,
+  streamText,
+  toUIMessageStream,
+  UIMessage,
+} from 'ai';
+import { MODEL_ID, models } from '../ai/models';
+import { coachSystem } from '../ai/prompt';
+import { calculateCost, fromAiSDK } from '../cost';
 
 export const chatRoutes: FastifyPluginAsync = async (app) => {
   app.post('/api/chat', { bodyLimit: 256 * 1024 }, async (request, reply) => {
@@ -12,8 +22,56 @@ export const chatRoutes: FastifyPluginAsync = async (app) => {
       })
     }
 
-    request.log.info({ messages: parsed.data.messages.length }, 'chat request');
+    const abort = new AbortController()
+    reply.raw.on('close', () => {
+      if (!reply.raw.writableEnded) abort.abort();
+    });
 
-    return { ok: true, received: parsed.data.messages.length };
+    const result = streamText({
+      model: models.coach,
+      system: coachSystem,
+      messages: await convertToModelMessages(parsed.data.messages as UIMessage[]),
+      maxOutputTokens: 1024,
+      abortSignal: abort.signal,
+      onFinish: ({ usage, finalStep }) => {
+        const cost = calculateCost(finalStep.response.modelId, fromAiSDK(usage));
+        request.log.info({ usage, cost }, 'chat finished');
+      },
+      onAbort: (event) => {
+        const outputEstimate = Math.ceil(streamedChars / 2.8);
+        const cost = calculateCost(MODEL_ID, { input: inputTokens, cacheRead: 0, cacheWrite: 0, output: outputEstimate });
+        request.log.warn({ inputTokens, outputEstimate, cost, estimated: true }, 'chat aborted');
+      },
+      onError: ({ error }) => {
+        request.log.error({ err: error }, 'chat stream error');
+      },
+    });
+
+    let inputTokens = 0;
+    let streamedChars = 0;
+
+    const uiStream = toUIMessageStream({ stream: result.stream }).pipeThrough(
+      new TransformStream({
+        transform(chunk, controller) {
+          if (chunk.type === 'custom') {
+            const usage = chunk.providerMetadata?.anthropic?.usage as any;
+            if (usage?.input_tokens) inputTokens = usage.input_tokens
+            return;
+          }
+          if (chunk.type === 'text-delta') {
+            streamedChars += chunk.delta.length
+          }
+          controller.enqueue(chunk);
+        }
+      })
+    );
+
+    const response = createUIMessageStreamResponse({
+      stream: uiStream,
+    });
+    reply.status(response.status)
+    response.headers.forEach((value, key) => reply.header(key, value));
+
+    return reply.send(response.body);
   });
 }
