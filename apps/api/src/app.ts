@@ -1,6 +1,8 @@
 import Fastify from 'fastify';
 import { env } from './env';
 import { chatRoutes } from './routes/chat';
+import { planRoutes } from './routes/plan';
+import { diaryRoutes } from './routes/diary';
 import cors from '@fastify/cors';
 import { db } from './db/client';
 import { sql } from 'drizzle-orm';
@@ -16,20 +18,23 @@ export function buildApp() {
     return { ok: true };
   })
 
-  app.register(async (scope) => {
-    scope.decorateRequest('userId', '');
-    scope.addHook('onRequest', async (request) => {
-      request.userId = env.DEV_USER_ID;
-    });
-  });
-
   app.register(cors, {
     origin: [env.WEB_ORIGIN],
     methods: ['GET', 'POST', 'PUT'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
-  app.register(chatRoutes)
+  // Routes that need a user. The hook only applies to routes registered inside this scope.
+  app.register(async (scope) => {
+    scope.decorateRequest('userId', '');
+    scope.addHook('onRequest', async (request) => {
+      request.userId = env.DEV_USER_ID;
+    });
+
+    scope.register(chatRoutes);
+    scope.register(planRoutes);
+    scope.register(diaryRoutes);
+  });
 
   return app;
 }

@@ -23,7 +23,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <nav style={{ display: 'flex', gap: 16, padding: 16 }}>
+          <a href="/">Коуч</a>
+          <a href="/plan">План</a>
+          <a href="/diary">Дневник</a>
+        </nav>
+        {children}
+      </body>
     </html>
   );
 }

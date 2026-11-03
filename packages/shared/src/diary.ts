@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const base = { occuredAt: z.coerce.date().optional() };
+const base = { occurredAt: z.coerce.date().optional() };
 
 const PreSession = z.object({
   type: z.literal('pre_session'), ...base,
