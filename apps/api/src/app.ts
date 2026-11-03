@@ -16,9 +16,16 @@ export function buildApp() {
     return { ok: true };
   })
 
+  app.register(async (scope) => {
+    scope.decorateRequest('userId', '');
+    scope.addHook('onRequest', async (request) => {
+      request.userId = env.DEV_USER_ID;
+    });
+  });
+
   app.register(cors, {
     origin: [env.WEB_ORIGIN],
-    methods: ['GET', 'POST'],
+    methods: ['GET', 'POST', 'PUT'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
