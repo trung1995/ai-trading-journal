@@ -6,6 +6,9 @@ const Env = z.object({
   PORT: z.coerce.number().default(4000),
   WEB_ORIGIN: z.url(),
   ANTHROPIC_API_KEY: z.string().min(1),
+  DATABASE_URL: z.url(),
+  DIRECT_URL: z.url(),
+  DEV_USER_ID: z.uuid(),
 })
 
 const parsed = Env.safeParse(process.env);
