@@ -1,3 +1,5 @@
+import { supabase } from './supabase'
+
 const API = process.env.NEXT_PUBLIC_API_URL;
 
 export class ApiError extends Error {
@@ -6,14 +8,31 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+export async function authHeader(): Promise<Record<string, string>> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+export async function api<T>(path: string, init?: RequestInit, retried = false): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     ...init,
     headers: {
       'Content-Type': 'application/json',
+      ...(await authHeader()),
       ...(init?.headers || {}),
     }
   });
+
+  if (res.status === 401) {
+    if (!retried) {
+      const { error } = await supabase.auth.refreshSession();
+      if (!error) return api<T>(path, init, true);
+    }
+    await supabase.auth.signOut({ scope: 'local' });
+    window.location.assign('/login');
+    throw new ApiError(401, null);
+  }
 
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(res.status, body);
