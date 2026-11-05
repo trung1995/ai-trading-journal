@@ -11,6 +11,7 @@
   "dependencies": {
     "@ai-sdk/react": "^4.0.161",
     "@journal/shared": "workspace:*",
+    "@supabase/supabase-js": "^2.119.0",
     "ai": "^7.0.157",
     "next": "16.4.3",
     "react": "19.3.0",
