@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { SECTION_KEYS, type SectionKey } from '@journal/shared';
-import { api } from '../../lib/api';
+import { api } from '../../../lib/api';
 
 const LABELS: Record<SectionKey, string> = {
   market: 'Рынок и инструмент',

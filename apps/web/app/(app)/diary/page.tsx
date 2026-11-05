@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { DiaryEntryInput } from '@journal/shared';
-import { api } from '../../lib/api';
+import { api } from '../../../lib/api';
 
 const EMPTY = { instrument: 'DAX', direction: 'long', entry: '', stop: '', take: '', resultPoints: '', emotion: '' };
 const num = (v: string) => (v.trim() === '' ? null : Number(v));
