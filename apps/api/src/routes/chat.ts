@@ -35,7 +35,7 @@ export const chatRoutes: FastifyPluginAsync = async (app) => {
       abortSignal: abort.signal,
       onFinish: ({ usage, finalStep }) => {
         const cost = calculateCost(finalStep.response.modelId, fromAiSDK(usage));
-        request.log.info({ usage, cost }, 'chat finished');
+        request.log.info({ userId: request.userId, usage: usage, cost }, 'chat finished');
       },
       onAbort: (event) => {
         const outputEstimate = Math.ceil(streamedChars / 2.8);

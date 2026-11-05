@@ -3,9 +3,11 @@
 import { useState } from 'react';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
+import { authHeader } from '@/lib/api';
 
 const transport = new DefaultChatTransport({
   api: `${process.env.NEXT_PUBLIC_API_URL}/api/chat`,
+  headers: authHeader,
 });
 
 export default function Coach() {
