@@ -8,7 +8,7 @@ const Env = z.object({
   ANTHROPIC_API_KEY: z.string().min(1),
   DATABASE_URL: z.url(),
   DIRECT_URL: z.url(),
-  DEV_USER_ID: z.uuid(),
+  SUPABASE_URL: z.url(),
 })
 
 const parsed = Env.safeParse(process.env);

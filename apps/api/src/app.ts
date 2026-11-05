@@ -6,6 +6,7 @@ import { diaryRoutes } from './routes/diary';
 import cors from '@fastify/cors';
 import { db } from './db/client';
 import { sql } from 'drizzle-orm';
+import { requireUser } from './auth';
 
 export function buildApp() {
   const app = Fastify({
@@ -27,9 +28,7 @@ export function buildApp() {
   // Routes that need a user. The hook only applies to routes registered inside this scope.
   app.register(async (scope) => {
     scope.decorateRequest('userId', '');
-    scope.addHook('onRequest', async (request) => {
-      request.userId = env.DEV_USER_ID;
-    });
+    scope.addHook('onRequest', requireUser);
 
     scope.register(chatRoutes);
     scope.register(planRoutes);
