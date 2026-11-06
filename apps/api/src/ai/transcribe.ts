@@ -1,0 +1,27 @@
+import OpenAI, { toFile } from 'openai';
+import { env } from '../env';
+
+const openai = new OpenAI({ apiKey: env.OPENAI_API_KEY, timeout: 30_000 });
+
+export const TRANSCRIBE_MODEL = 'gpt-4o-transcribe';
+
+const HINT = 'Трейдер диктует запись торгового дневника. Термины: DAX, EURUSD, лонг, шорт, стоп, тейк, пункты, пробой, сетап.'
+
+export async function transcribe(audio: Blob, filename: string) {
+  const res = await openai.audio.transcriptions.create({
+    file: await toFile(audio, filename),
+    model: TRANSCRIBE_MODEL,
+    language: 'ru',
+    prompt: HINT,
+  });
+  return normalizeTerms(res.text);
+}
+
+const TERMS: [RegExp, string][] = [
+  [/(?<!\p{L})дакс(?!\p{L})/giu, 'DAX'],
+  [/(?<!\p{L})тек(?!\p{L})/giu, 'тейк'],
+];
+
+export function normalizeTerms(text: string) {
+  return TERMS.reduce((t, [re, to]) => t.replace(re, to), text);
+}

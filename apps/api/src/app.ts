@@ -7,6 +7,7 @@ import cors from '@fastify/cors';
 import { db } from './db/client';
 import { sql } from 'drizzle-orm';
 import { requireUser } from './auth';
+import { voiceRoutes } from './routes/voice';
 
 export function buildApp() {
   const app = Fastify({
@@ -33,6 +34,7 @@ export function buildApp() {
     scope.register(chatRoutes);
     scope.register(planRoutes);
     scope.register(diaryRoutes);
+    scope.register(voiceRoutes);
   });
 
   return app;

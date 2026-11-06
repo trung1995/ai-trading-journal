@@ -18,11 +18,13 @@
     "@ai-sdk/anthropic": "^4.0.92",
     "@fastify/cors": "^11.3.1",
     "@journal/shared": "workspace:*",
+    "@supabase/supabase-js": "^2.119.0",
     "ai": "^7.0.157",
     "dotenv": "^18.0.9",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.7",
     "jose": "^6.2.15",
+    "openai": "^7.51.0",
     "postgres": "^4.0.0",
     "zod": "^4.6.7"
   },

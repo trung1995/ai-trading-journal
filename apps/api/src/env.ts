@@ -9,6 +9,8 @@ const Env = z.object({
   DATABASE_URL: z.url(),
   DIRECT_URL: z.url(),
   SUPABASE_URL: z.url(),
+  OPENAI_API_KEY: z.string().min(1),
+  SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
 })
 
 const parsed = Env.safeParse(process.env);

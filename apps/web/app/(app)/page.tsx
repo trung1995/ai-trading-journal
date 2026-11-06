@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
-import { authHeader } from '@/lib/api';
+import { api, authHeader } from '@/lib/api';
 import { useRecorder } from '@/lib/useRecorder';
 import { uploadVoice } from '@/lib/voice';
 
@@ -19,12 +19,17 @@ export default function Coach() {
 
   const [voiceStatus, setVoiceStatus] = useState('');
   const recorder = useRecorder(async (rec) => {
-    setVoiceStatus(`Загружаю ${(rec.durationMS / 1000).toFixed(1)} с…`);
     try {
+      setVoiceStatus('Загружаю…');
       const path = await uploadVoice(rec);
-      setVoiceStatus(`Загружено: ${path}`);
+      setVoiceStatus('Распознаю…');
+      const { text } = await api<{ text: string }>('/api/transcribe', {
+        method: 'POST',
+        body: JSON.stringify({ path }),
+      });
+      setVoiceStatus(text);
     } catch (e) {
-      setVoiceStatus(`Ошибка: ${(e as Error).message}`);
+      setVoiceStatus('Не удалось распознать запись. Попробуй ещё раз.' + e);
     }
   });
 
