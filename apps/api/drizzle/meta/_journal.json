@@ -8,6 +8,13 @@
       "when": 1793705267868,
       "tag": "0000_living_speed",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793964866133,
+      "tag": "0001_voice_notes_storage",
+      "breakpoints": true
     }
   ]
 }
