@@ -9,7 +9,7 @@ export type Usage = {
   output: number;
 }
 
-type Price = Usage & { longContext?: Usage & { threshold: number }}
+type Price = Usage & { longContext?: Usage & { threshold: number } }
 
 const PRICES: Record<TModel, Price> = {
   'gpt-5': { input: 1.25, cacheRead: 0.125, output: 10 },
@@ -21,6 +21,29 @@ const PRICES: Record<TModel, Price> = {
     input: 0.10, cacheRead: 0.01, cacheWrite: 0.125, output: 0.50,
     longContext: { threshold: 100_000, input: 0.50, cacheRead: 0.05, cacheWrite: 0.625, output: 2.50 },
   },
+}
+
+const TRANSCRIBE_PRICES: Record<string, { audioIn: number; textIn: number; out: number }> = {
+  'gpt-4o-transcribe': { audioIn: 6, textIn: 2.5, out: 10 },
+  'gpt-4o-mini-transcribe': { audioIn: 3, textIn: 1.25, out: 5 },
+}
+
+type TranscribeUsage = {
+  type?: string;
+  input_tokens?: number;
+  output_tokens?: number;
+  input_token_details?: { audio_tokens?: number; text_tokens?: number };
+};
+
+export function transcriptionCost(model: string, usage: TranscribeUsage | undefined): number | null {
+  const p = TRANSCRIBE_PRICES[model];
+  if (!p || !usage || usage.type !== 'tokens') return null;
+
+  const audio = usage.input_token_details?.audio_tokens ?? usage.input_tokens ?? 0;
+  const textIn = usage.input_token_details?.text_tokens ?? 0;
+  const out = usage.output_tokens ?? 0;
+
+  return (audio * p.audioIn + textIn * p.textIn + out * p.out) / 1e6;
 }
 
 function findPrice(model: string): Price | undefined {

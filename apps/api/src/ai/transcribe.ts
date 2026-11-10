@@ -1,5 +1,6 @@
 import OpenAI, { toFile } from 'openai';
 import { env } from '../env';
+import { transcriptionCost } from '../cost';
 
 const openai = new OpenAI({ apiKey: env.OPENAI_API_KEY, timeout: 30_000 });
 
@@ -14,7 +15,14 @@ export async function transcribe(audio: Blob, filename: string, model = TRANSCRI
     language: 'ru',
     prompt: HINT,
   });
-  return normalizeTerms(res.text);
+
+  const usage = (res as { usage?: Parameters<typeof transcriptionCost>[1] }).usage;
+  return {
+    text: normalizeTerms(res.text),
+    model,
+    usage,
+    cost: transcriptionCost(model, usage),
+  }
 }
 
 const TERMS: [RegExp, string][] = [
