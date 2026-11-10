@@ -7,10 +7,10 @@ export const TRANSCRIBE_MODEL = 'gpt-4o-transcribe';
 
 const HINT = 'Трейдер диктует запись торгового дневника. Термины: DAX, EURUSD, лонг, шорт, стоп, тейк, пункты, пробой, сетап.'
 
-export async function transcribe(audio: Blob, filename: string) {
+export async function transcribe(audio: Blob, filename: string, model = TRANSCRIBE_MODEL) {
   const res = await openai.audio.transcriptions.create({
     file: await toFile(audio, filename),
-    model: TRANSCRIBE_MODEL,
+    model: model,
     language: 'ru',
     prompt: HINT,
   });
@@ -20,6 +20,7 @@ export async function transcribe(audio: Blob, filename: string) {
 const TERMS: [RegExp, string][] = [
   [/(?<!\p{L})дакс(?!\p{L})/giu, 'DAX'],
   [/(?<!\p{L})тек(?!\p{L})/giu, 'тейк'],
+  [/(?<!\p{L})евро[\s-]?юсд(?!\p{L})/giu, 'EURUSD'],
 ];
 
 export function normalizeTerms(text: string) {
