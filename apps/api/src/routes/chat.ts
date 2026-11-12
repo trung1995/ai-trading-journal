@@ -10,6 +10,15 @@ import {
 import { MODEL_ID, models } from '../ai/models';
 import { coachSystem } from '../ai/prompt';
 import { calculateCost, fromAiSDK } from '../cost';
+import { getPlan } from '../db/plan';
+import { buildCoachSystem } from '../ai/coachPrompt';
+
+function safeTimeZone(tz: string | undefined): string {
+  try {
+    if (tz) { new Intl.DateTimeFormat('en', { timeZone: tz }); return tz; }
+  } catch { }
+  return 'Europe/Kyiv';
+}
 
 export const chatRoutes: FastifyPluginAsync = async (app) => {
   app.post('/api/chat', { bodyLimit: 256 * 1024 }, async (request, reply) => {
@@ -27,9 +36,17 @@ export const chatRoutes: FastifyPluginAsync = async (app) => {
       if (!reply.raw.writableEnded) abort.abort();
     });
 
+    const plan = await getPlan(request.userId)
+    const system = buildCoachSystem({
+      plan,
+      screen: parsed.data.screen,
+      timeZone: safeTimeZone(parsed.data.timeZone)
+    })
+
     const result = streamText({
       model: models.coach,
       system: coachSystem,
+      instructions: system,
       messages: await convertToModelMessages(parsed.data.messages as UIMessage[]),
       maxOutputTokens: 1024,
       abortSignal: abort.signal,

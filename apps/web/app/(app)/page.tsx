@@ -10,6 +10,10 @@ import { uploadVoice } from '@/lib/voice';
 const transport = new DefaultChatTransport({
   api: `${process.env.NEXT_PUBLIC_API_URL}/api/chat`,
   headers: authHeader,
+  body: () => ({
+    screen: 'coach',
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  })
 });
 
 export default function Coach() {

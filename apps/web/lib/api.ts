@@ -30,6 +30,8 @@ export async function api<T>(path: string, init?: RequestInit, retried = false):
       if (!error) return api<T>(path, init, true);
     }
     await supabase.auth.signOut({ scope: 'local' });
+    // Not a component, so no router here; a full reload also clears any stale client state.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign('/login');
     throw new ApiError(401, null);
   }

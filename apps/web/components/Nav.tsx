@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useSession } from '../lib/useSession';
 import { supabase } from '../lib/supabase';
 
@@ -8,9 +9,9 @@ export function Nav() {
 
   return (
     <nav style={{ display: 'flex', gap: 16, padding: 16 }}>
-      <a href="/">Коуч</a>
-      <a href="/plan">План</a>
-      <a href="/diary">Дневник</a>
+      <Link href="/">Коуч</Link>
+      <Link href="/plan">План</Link>
+      <Link href="/diary">Дневник</Link>
       <span style={{ marginLeft: 'auto' }}>
         {session ? (
           <>
@@ -18,7 +19,7 @@ export function Nav() {
             <button onClick={() => supabase.auth.signOut()}>Выйти</button>
           </>
         ) : session === null ? (
-          <a href="/login">Войти</a>
+          <Link href="/login">Войти</Link>
         ) : null}
       </span>
     </nav>

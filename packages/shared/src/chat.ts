@@ -18,12 +18,16 @@ const ChatMessage = z.object({
   parts: z.array(z.union([TextPart, OtherPart])).min(1).max(20),
 });
 
+export const SCREENS = ['coach', 'plan', 'diary'] as const;
+
 export const ChatRequest = z.object({
   messages: z
     .array(ChatMessage)
     .min(1)
     .max(MAX_MESSAGES)
     .refine((m) => m[m.length - 1].role === 'user', 'Last message must be from user'),
+  screen: z.enum(SCREENS).default('coach'),
+  timeZone: z.string().max(64).optional(),
 });
 
 export type ChatRequest = z.infer<typeof ChatRequest>;

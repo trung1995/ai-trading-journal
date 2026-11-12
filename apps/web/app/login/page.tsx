@@ -16,7 +16,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (session) router.replace('/')
-  }, [])
+  }, [session, router])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
