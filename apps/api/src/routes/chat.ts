@@ -3,6 +3,7 @@ import { ChatRequest } from '@journal/shared';
 import {
   convertToModelMessages,
   createUIMessageStreamResponse,
+  stepCountIs,
   streamText,
   toUIMessageStream,
   UIMessage,
@@ -12,6 +13,7 @@ import { coachSystem } from '../ai/prompt';
 import { calculateCost, fromAiSDK } from '../cost';
 import { getPlan } from '../db/plan';
 import { buildCoachSystem } from '../ai/coachPrompt';
+import { coachTools } from '../ai/coachTools';
 
 function safeTimeZone(tz: string | undefined): string {
   try {
@@ -47,12 +49,18 @@ export const chatRoutes: FastifyPluginAsync = async (app) => {
       model: models.coach,
       system: coachSystem,
       instructions: system,
+      tools: coachTools,
+      stopWhen: stepCountIs(3),
       messages: await convertToModelMessages(parsed.data.messages as UIMessage[]),
       maxOutputTokens: 1024,
       abortSignal: abort.signal,
-      onFinish: ({ usage, finalStep }) => {
+      onFinish: ({ usage, steps, finalStep }) => {
         const cost = calculateCost(finalStep.response.modelId, fromAiSDK(usage));
-        request.log.info({ userId: request.userId, usage: usage, cost }, 'chat finished');
+        request.log.info({
+          userId: request.userId,
+          usage: usage, cost,
+          toolCalls: steps.flatMap((s) => s.toolCalls.map(c => c.toolName))
+        }, 'chat finished');
       },
       onAbort: (event) => {
         const outputEstimate = Math.ceil(streamedChars / 2.8);
