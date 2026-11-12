@@ -4,7 +4,7 @@ import { db } from './client';
 import { diaryEntries, type DiaryEntry, NewDiaryEntry } from './schema';
 
 function toRow(userId: string, input: DiaryEntryInput, rawTranscript?: string): NewDiaryEntry {
-  const common = { userId, type: input.type, occurredAt: input.occurredAt ?? new Date(), rawTranscript };
+  const common = { userId, type: input.type, occurredAt: input.occurredAt ? new Date(input.occurredAt) : new Date(), rawTranscript };
 
   if (input.type === 'trade') {
     const { type, occurredAt, instrument, resultPoints, ...data } = input;

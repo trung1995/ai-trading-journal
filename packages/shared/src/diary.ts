@@ -2,7 +2,9 @@ import { z } from 'zod';
 import { SECTION_KEYS } from './domain';
 
 const base = {
-  occurredAt: z.coerce.date().optional().describe('Omit unless the trader states the time explicitly')
+  // ISO string, not z.date(): this schema is also an AI tool input, and Date has no JSON Schema form.
+  occurredAt: z.iso.datetime({ offset: true }).optional()
+    .describe('ISO 8601 date-time with offset. Omit unless the trader states the time explicitly')
 };
 
 const PreSession = z.object({
@@ -30,6 +32,10 @@ const PostSession = z.object({
   violations: z.array(z.string().max(200)).max(20)
 })
 
+export const TradeToolInput = Trade.omit({ type: true, occurredAt: true });
+export const PreSessionToolInput = PreSession.omit({ type: true, occurredAt: true });
+export const PostSessionToolInput = PostSession.omit({ type: true, occurredAt: true });
+
 export const UpdatePlanInput = z.object({
   sectionKey: z.enum(SECTION_KEYS).describe('Which plan section to change'),
   text: z.string().min(1).max(5000).describe(
@@ -38,7 +44,7 @@ export const UpdatePlanInput = z.object({
 });
 export type UpdatePlanInput = z.infer<typeof UpdatePlanInput>;
 
-export function tradeWarnings(t: { direction: 'long' | 'short'; entry: number; stop: number; take: number | null }): string {
+export function tradeWarnings(t: { direction: 'long' | 'short'; entry: number; stop: number; take: number | null }): string[] {
   const w: string[] = [];
   const long = t.direction === 'long';
   if (long ? t.stop >= t.entry : t.stop <= t.entry) {
@@ -47,6 +53,8 @@ export function tradeWarnings(t: { direction: 'long' | 'short'; entry: number; s
   if (t.take !== null && (long ? t.take <= t.entry : t.take >= t.entry)) {
     w.push('Тейк не с той стороны от входа')
   }
+
+  return w
 }
 
 export const DiaryEntryInput = z.discriminatedUnion('type', [PreSession, Trade, PostSession]);
