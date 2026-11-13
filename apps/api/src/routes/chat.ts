@@ -13,7 +13,7 @@ import { coachSystem } from '../ai/prompt';
 import { calculateCost, fromAiSDK } from '../cost';
 import { getPlan } from '../db/plan';
 import { buildCoachSystem } from '../ai/coachPrompt';
-import { coachTools } from '../ai/coachTools';
+import { coachTools } from '@journal/shared';
 
 function safeTimeZone(tz: string | undefined): string {
   try {

@@ -36,6 +36,10 @@ export const TradeToolInput = Trade.omit({ type: true, occurredAt: true });
 export const PreSessionToolInput = PreSession.omit({ type: true, occurredAt: true });
 export const PostSessionToolInput = PostSession.omit({ type: true, occurredAt: true });
 
+export type TradeToolInput = z.infer<typeof TradeToolInput>;
+export type PreSessionToolInput = z.infer<typeof PreSessionToolInput>;
+export type PostSessionToolInput = z.infer<typeof PostSessionToolInput>;
+
 export const UpdatePlanInput = z.object({
   sectionKey: z.enum(SECTION_KEYS).describe('Which plan section to change'),
   text: z.string().min(1).max(5000).describe(

@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { useChat } from '@ai-sdk/react';
-import { DefaultChatTransport } from 'ai';
+import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls } from 'ai';
 import { api, authHeader } from '@/lib/api';
 import { useRecorder } from '@/lib/useRecorder';
 import { uploadVoice } from '@/lib/voice';
 import { DiaryCard } from '@/components/DiaryCard';
 import { PlanCard } from '@/components/PlanCard';
+import { CoachPart, CoachUIMessage, type DiaryEntryInput, ENTRY_TOOL_BY_TYPE, EntryToolName, type UpdatePlanInput } from '@journal/shared';
 
 const transport = new DefaultChatTransport({
   api: `${process.env.NEXT_PUBLIC_API_URL}/api/chat`,
@@ -19,7 +20,10 @@ const transport = new DefaultChatTransport({
 });
 
 export default function Coach() {
-  const { messages, sendMessage, status, error, stop } = useChat({ transport });
+  const { messages, sendMessage, status, error, stop, addToolOutput } = useChat<CoachUIMessage>({
+    transport,
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
+  });
   const [input, setInput] = useState('');
   const busy = status === 'submitted' || status === 'streaming';
 
@@ -39,41 +43,81 @@ export default function Coach() {
     }
   });
 
-  const ENTRY_TOOLS: Record<string, 'trade' | 'pre_session' | 'post_session'> = {
-    'tool-add_trade': 'trade',
-    'tool-add_pre_session': 'pre_session',
-    'tool-add_post_session': 'post_session',
-  };
-
   const [plan, setPlan] = useState<Record<string, string>>({});
   useEffect(() => {
     api<{ sections: { key: string; content: { text: string } | null }[] }>('/api/plan')
       .then(({ sections }) => setPlan(Object.fromEntries(sections.map(s => [s.key, s.content?.text ?? '']))))
   }, [])
 
-  const accept = (toolCallId: string, edited: any) => console.log('accept', toolCallId, edited);
-  const reject = (toolCallId: string) => console.log('reject', toolCallId);
+  async function acceptEntry(toolCallId: string, entry: DiaryEntryInput) {
+    await api('/api/diary', { method: 'POST', body: JSON.stringify(entry) });
+    switch (entry.type) {
+      case 'trade': {
+        const { type, occurredAt, ...saved } = entry;
+        return addToolOutput({ tool: ENTRY_TOOL_BY_TYPE[type], toolCallId, output: { status: 'saved', saved } });
+      }
+      case 'pre_session': {
+        const { type, occurredAt, ...saved } = entry;
+        return addToolOutput({ tool: ENTRY_TOOL_BY_TYPE[type], toolCallId, output: { status: 'saved', saved } });
+      }
+      case 'post_session': {
+        const { type, occurredAt, ...saved } = entry;
+        return addToolOutput({ tool: ENTRY_TOOL_BY_TYPE[type], toolCallId, output: { status: 'saved', saved } });
+      }
+    }
+  }
+
+  async function acceptPlan(toolCallId: string, edited: UpdatePlanInput) {
+    await api(`/api/plan/${edited.sectionKey}`, { method: 'PUT', body: JSON.stringify({ text: edited.text }) });
+    setPlan((s) => ({ ...s, [edited.sectionKey]: edited.text }));
+    addToolOutput({ tool: 'update_plan', toolCallId, output: { status: 'saved', saved: edited } });
+  }
+
+  function reject(tool: EntryToolName | 'update_plan', toolCallId: string) {
+    addToolOutput({ tool, toolCallId, output: { status: 'rejected' } });
+  }
+
+  const pendingCard = messages.some((m) =>
+    m.parts.some((p) => p.type?.startsWith('tool-') && 'state' in p && p.state === 'input-available'),
+  );
+
+  type CardPart = Extract<CoachPart, { state: 'input-available' }>;
+  function renderCard(p: CardPart) {
+    switch (p.type) {
+      case 'tool-add_trade':
+        return <DiaryCard key={p.toolCallId} entry={{ type: 'trade', ...p.input }}
+          onAccept={(e) => acceptEntry(p.toolCallId, e)} onReject={() => reject('add_trade', p.toolCallId)} />;
+      case 'tool-add_pre_session':
+        return <DiaryCard key={p.toolCallId} entry={{ type: 'pre_session', ...p.input }}
+          onAccept={(e) => acceptEntry(p.toolCallId, e)} onReject={() => reject('add_pre_session', p.toolCallId)} />;
+      case 'tool-add_post_session':
+        return <DiaryCard key={p.toolCallId} entry={{ type: 'post_session', ...p.input }}
+          onAccept={(e) => acceptEntry(p.toolCallId, e)} onReject={() => reject('add_post_session', p.toolCallId)} />;
+      case 'tool-update_plan':
+        return <PlanCard key={p.toolCallId} input={p.input} currentText={plan[p.input.sectionKey] ?? ''}
+          onAccept={(e) => acceptPlan(p.toolCallId, e)} onReject={() => reject('update_plan', p.toolCallId)} />;
+    }
+  }
 
   return (
     <main style={{ maxWidth: 640, margin: '40px auto', fontFamily: 'system-ui' }}>
       {messages.map((m) => (
         <div key={m.id} style={{ margin: '12px 0' }}>
           <b>{m.role === 'user' ? 'Ты' : 'Коуч'}:</b>{' '}
-          {m.parts.map((p: any, i) => {
-            if (p.type === 'text') return <span key={i}>{p.text}</span>;
-
-            const entryType = ENTRY_TOOLS[p.type];
-            const isPlan = p.type === 'tool-update_plan';
-            if (!entryType && !isPlan) return null;
-
-            if (p.state === 'input-streaming') return <p key={i}>Коуч готовит запись…</p>;
-            if (p.state !== 'input-available') return <p key={i}>✓ Обработано</p>;
-
-            return entryType
-              ? <DiaryCard key={p.toolCallId} input={{ ...p.input, type: entryType }}
-                onAccept={(v) => accept(p.toolCallId, v)} onReject={() => reject(p.toolCallId)} />
-              : <PlanCard key={p.toolCallId} input={p.input} currentText={plan[p.input.sectionKey] ?? ''}
-                onAccept={(v) => accept(p.toolCallId, v)} onReject={() => reject(p.toolCallId)} />;
+          {m.parts.map((p, i) => {
+            switch (p.type) {
+              case 'text':
+                return <span key={i}>{p.text}</span>
+              case 'tool-add_trade':
+              case 'tool-add_pre_session':
+              case 'tool-add_post_session':
+              case 'tool-update_plan':
+                if (p.state === 'input-streaming') return <p key={i}>Коуч готовит запись...</p>
+                if (p.state !== 'input-available') return <p key={i}>✓ Обработано</p>
+                return renderCard(p);
+              default:
+                return null;
+            }
           })}
         </div>
       ))}
@@ -88,7 +132,7 @@ export default function Coach() {
           setInput('');
         }}
       >
-        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Спроси коуча" disabled={busy} />
+        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={pendingCard ? "Сначала прими или отмени карточку" : "Спроси коуча"} disabled={busy || pendingCard} />
         {busy ? <button type="button" onClick={stop}>Стоп</button> : <button type="submit">Отправить</button>}
       </form>
 

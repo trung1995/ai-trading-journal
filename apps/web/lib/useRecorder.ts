@@ -38,9 +38,9 @@ export function useRecorder(onRecorded: (r: Recording) => void) {
       stream.getTracks().forEach((t) => t.stop());
       setRecording(false);
 
-      const durationMs = Date.now() - startedAt;
-      if (durationMs < MIN_MS) return setError('Слишком короткая запись');
-      onRecorded({ blob: new Blob(chunks, { type: recorder.mimeType }), mineType: recorder.mimeType, durationMs });
+      const durationMS = Date.now() - startedAt;
+      if (durationMS < MIN_MS) return setError('Слишком короткая запись');
+      onRecorded({ blob: new Blob(chunks, { type: recorder.mimeType }), mineType: recorder.mimeType, durationMS });
     }
 
     recorderRef.current = recorder;
