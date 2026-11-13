@@ -33,6 +33,19 @@ export const coachTools = {
   }),
 }
 
+const savedInput = z.union([TradeToolInput, PreSessionToolInput, PostSessionToolInput, UpdatePlanInput]);
+
+export const CompletedToolPart = z.object({
+  type: z.enum(['tool-add_trade', 'tool-add_pre_session', 'tool-add_post_session', 'tool-update_plan']),
+  toolCallId: z.string(),
+  state: z.literal('output-available'),
+  input: savedInput,
+  output: z.discriminatedUnion('status', [
+    z.object({ status: z.literal('saved'), saved: savedInput }),
+    z.object({ status: z.literal('rejected') }),
+  ]),
+});
+
 export type CoachMetadata = { source?: 'voice' | 'text' };
 export type CoachUITools = InferUITools<typeof coachTools>;
 export type CoachUIMessage = UIMessage<CoachMetadata, UIDataTypes, CoachUITools>;

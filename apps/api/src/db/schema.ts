@@ -2,8 +2,15 @@ import { pgTable, uuid, text, timestamp, numeric, integer, jsonb, index, unique,
 import { sql } from 'drizzle-orm';
 import { authUsers } from 'drizzle-orm/supabase';
 import { SECTION_KEYS, DIARY_TYPES } from '@journal/shared';
+import type { TradeToolInput, PreSessionToolInput, PostSessionToolInput, UpdatePlanInput } from '@journal/shared';
 
-const userId = () => uuid('user_id').notNull().references(() => authUsers.id, { onDelete: 'cascade' }); 
+type ToolInput = TradeToolInput | PreSessionToolInput | PostSessionToolInput | UpdatePlanInput;
+export type CoachMessageData =
+  | { kind: 'user'; source: 'voice' | 'text' }
+  | { kind: 'assistant'; toolCalls: { toolCallId: string; toolName: string }[]; finishReason: string }
+  | { kind: 'tool'; toolCallId: string; toolName: string; input: ToolInput; status: 'saved' | 'rejected'; saved?: ToolInput };
+
+const userId = () => uuid('user_id').notNull().references(() => authUsers.id, { onDelete: 'cascade' });
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 
 export const planSections = pgTable('plan_sections', {
@@ -35,7 +42,8 @@ export const coachMessages = pgTable('coach_messages', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: userId(),
   conversationId: uuid('conversation_id').notNull(),
-  role: text('role', { enum: ['user', 'assistant']}).notNull(),
+  role: text('role', { enum: ['user', 'assistant', 'tool'] }).notNull(),
+  data: jsonb('data').$type<CoachMessageData>(),
   content: text('content').notNull(),
   model: text('model'),
   inputTokens: integer('input_tokens'),

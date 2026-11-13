@@ -20,7 +20,9 @@ const transport = new DefaultChatTransport({
 });
 
 export default function Coach() {
+  const [chatId] = useState(() => crypto.randomUUID());
   const { messages, sendMessage, status, error, stop, addToolOutput } = useChat<CoachUIMessage>({
+    id: chatId,
     transport,
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
   });

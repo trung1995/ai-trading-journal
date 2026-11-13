@@ -15,6 +15,13 @@
       "when": 1793964866133,
       "tag": "0001_voice_notes_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794590901609,
+      "tag": "0002_careful_whizzer",
+      "breakpoints": true
     }
   ]
 }
