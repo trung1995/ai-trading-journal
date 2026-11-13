@@ -37,7 +37,8 @@ export default function Coach() {
         method: 'POST',
         body: JSON.stringify({ path }),
       });
-      setVoiceStatus(text);
+      setVoiceStatus('');
+      sendMessage({ text, metadata: { source: 'voice' } });
     } catch (e) {
       setVoiceStatus('Не удалось распознать запись. Попробуй ещё раз.' + e);
     }
@@ -50,7 +51,8 @@ export default function Coach() {
   }, [])
 
   async function acceptEntry(toolCallId: string, entry: DiaryEntryInput) {
-    await api('/api/diary', { method: 'POST', body: JSON.stringify(entry) });
+    const rawTranscript = transcriptFor(toolCallId);
+    await api('/api/diary', { method: 'POST', body: JSON.stringify({ ...entry, rawTranscript }) });
     switch (entry.type) {
       case 'trade': {
         const { type, occurredAt, ...saved } = entry;
@@ -75,6 +77,19 @@ export default function Coach() {
 
   function reject(tool: EntryToolName | 'update_plan', toolCallId: string) {
     addToolOutput({ tool, toolCallId, output: { status: 'rejected' } });
+  }
+
+  function transcriptFor(toolCallId: string): string | undefined {
+    const at = messages.findIndex(
+      (m) => m.role === 'assistant' && m.parts.some((p) => 'toolCallId' in p && p.toolCallId === toolCallId),
+    );
+    for (let i = at - 1; i >= 0; i--) {
+      const m = messages[i];
+      if (m.role !== 'user') continue;
+      if (m.metadata?.source !== 'voice') return undefined;
+      return m.parts.flatMap((p) => (p.type === 'text' ? [p.text] : [])).join(' ');
+    }
+    return undefined;
   }
 
   const pendingCard = messages.some((m) =>
@@ -104,6 +119,7 @@ export default function Coach() {
       {messages.map((m) => (
         <div key={m.id} style={{ margin: '12px 0' }}>
           <b>{m.role === 'user' ? 'Ты' : 'Коуч'}:</b>{' '}
+          {m.role === 'user' && m.metadata?.source === 'voice' && '🎤 '}
           {m.parts.map((p, i) => {
             switch (p.type) {
               case 'text':
@@ -136,7 +152,10 @@ export default function Coach() {
         {busy ? <button type="button" onClick={stop}>Стоп</button> : <button type="submit">Отправить</button>}
       </form>
 
-      <button onClick={recorder.recording ? recorder.stop : recorder.start}>
+      <button
+        onClick={recorder.recording ? recorder.stop : recorder.start}
+        disabled={!recorder.recording && (busy || pendingCard)}
+      >
         {recorder.recording ? '⏹ Остановить' : '🎤 Записать'}
       </button>
       {recorder.error && <p style={{ color: 'crimson' }}>{recorder.error}</p>}

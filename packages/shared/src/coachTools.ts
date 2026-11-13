@@ -33,8 +33,9 @@ export const coachTools = {
   }),
 }
 
+export type CoachMetadata = { source?: 'voice' | 'text' };
 export type CoachUITools = InferUITools<typeof coachTools>;
-export type CoachUIMessage = UIMessage<never, UIDataTypes, CoachUITools>;
+export type CoachUIMessage = UIMessage<CoachMetadata, UIDataTypes, CoachUITools>;
 export type CoachPart = CoachUIMessage['parts'][number];
 
 export type EntryToolName = 'add_trade' | 'add_pre_session' | 'add_post_session';
