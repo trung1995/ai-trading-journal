@@ -6,7 +6,7 @@ const cache = { anthropic: { cacheControl: { type: 'ephemeral' as const } } };
 
 type PlanRow = { sectionKey: SectionKey; content: unknown };
 
-export function formatPlan(rows: PlanRow[]): string {
+function formatPlan(rows: PlanRow[]): string {
   const byKey = new Map(rows.map(r => [r.sectionKey, r.content as { text?: string }]))
 
   return SECTION_KEYS.map(key => {
@@ -15,7 +15,7 @@ export function formatPlan(rows: PlanRow[]): string {
   }).join('\n')
 }
 
-export function formatNow(now: Date, timeZone: string): string {
+function formatNow(now: Date, timeZone: string): string {
   return new Intl.DateTimeFormat('ru-RU', {
     timeZone, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
   }).format(now) + ` (${timeZone})`

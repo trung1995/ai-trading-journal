@@ -52,8 +52,8 @@ export const chatRoutes: FastifyPluginAsync = async (app) => {
     const plan = await getPlan(request.userId)
     const system = buildCoachSystem({
       plan,
-      screen: parsed.data.screen,
-      timeZone: safeTimeZone(parsed.data.timeZone)
+      screen: screen,
+      timeZone: safeTimeZone(timeZone)
     })
 
     const result = streamText({

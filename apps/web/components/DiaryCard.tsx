@@ -27,12 +27,10 @@ function TradeCard({ trade, onAccept, onReject }: { trade: TradeEntry } & Omit<P
     setForm((f) => ({ ...f, [k]: value }));
   }
 
-  // предупреждения — только по корректно разобранной форме
   const current = fromForm(form);
   const warnings = current.success ? tradeWarnings(current.data) : [];
 
   async function handleAccept() {
-    // ↓ вот они — превращаем форму в сделку перед сохранением
     const parsed = fromForm(form);
     if (!parsed.success) return setErrors(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
 

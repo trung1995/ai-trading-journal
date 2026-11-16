@@ -4,5 +4,5 @@ import { env } from '../env';
 import * as schema from './schema';
 
 const sql = postgres(env.DATABASE_URL, { prepare: false });
-export const db = drizzle(sql, { schema });
-export { sql };
+const db = drizzle(sql, { schema });
+export { sql, db };

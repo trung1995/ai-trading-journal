@@ -4,15 +4,19 @@ import { useEffect, useState } from 'react';
 import { DiaryEntryInput } from '@journal/shared';
 import { api } from '../../../lib/api';
 
+// What GET /api/diary returns per entry (see fromRow in apps/api/src/db/diary.ts):
+// the input fields plus id, with occurredAt always set (Date serialized to an ISO string).
+type DiaryEntry = DiaryEntryInput & { id: string; occurredAt: string };
+
 const EMPTY = { instrument: 'DAX', direction: 'long', entry: '', stop: '', take: '', resultPoints: '', emotion: '' };
 const num = (v: string) => (v.trim() === '' ? null : Number(v));
 
 export default function DiaryPage() {
-  const [entries, setEntries] = useState<any[]>([]);
+  const [entries, setEntries] = useState<DiaryEntry[]>([]);
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState<string[]>([]);
 
-  const load = () => api<{ entries: any[] }>('/api/diary').then((r) => setEntries(r.entries));
+  const load = () => api<{ entries: DiaryEntry[] }>('/api/diary').then((r) => setEntries(r.entries));
   useEffect(() => { load(); }, []);
 
   const field = (name: keyof typeof EMPTY) => ({
