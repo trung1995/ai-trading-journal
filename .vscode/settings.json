@@ -1,0 +1,5 @@
+{
+  // Attach the VS Code debugger to any Node process started with --inspect in the integrated terminal
+  // (`pnpm debug`), while plain `pnpm dev` runs without a debugger.
+  "debug.javascript.autoAttachFilter": "onlyWithFlag"
+}

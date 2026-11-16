@@ -1,0 +1,39 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // Fastify API on :4000. node-terminal attaches to every Node process started in it,
+      // including the child that `tsx watch` respawns on file changes, so breakpoints survive reloads.
+      "name": "API",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "pnpm dev",
+      "cwd": "${workspaceFolder}/apps/api",
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"]
+    },
+    {
+      // Next.js dev server: server components, route handlers, proxy.
+      "name": "Web: server",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "pnpm dev --inspect",
+      "cwd": "${workspaceFolder}/apps/web",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      // Browser code ('use client' pages: coach, diary, plan). Needs the web server already running.
+      "name": "Web: browser",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:3000",
+      "webRoot": "${workspaceFolder}/apps/web"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Full stack",
+      "configurations": ["API", "Web: server", "Web: browser"],
+      "stopAll": true
+    }
+  ]
+}

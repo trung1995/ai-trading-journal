@@ -7,6 +7,9 @@
     "dev": "pnpm --parallel -r dev",
     "dev:api": "pnpm --filter api dev",
     "dev:web": "pnpm --filter web dev",
+    "debug": "pnpm --parallel -r debug",
+    "debug:api": "pnpm --filter api debug",
+    "debug:web": "pnpm --filter web debug",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

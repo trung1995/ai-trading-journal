@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "debug": "next dev --inspect=9230",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
