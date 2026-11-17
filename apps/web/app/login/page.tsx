@@ -28,9 +28,11 @@ export default function LoginPage() {
     if (error) {
       setError(error.message);
     } else {
-      router.push('/');
+      router.replace('/');
     }
   }
+
+  if (session !== null) return null;
 
   return (
     <main style={{ maxWidth: 360, margin: '40px auto'}}>

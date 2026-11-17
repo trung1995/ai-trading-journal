@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { SECTION_LABELS, SECTION_KEYS, type SectionKey } from '@journal/shared';
 import { api } from '../../../lib/api';
 
-type Section = { key: SectionKey; content: { text: string } | null };
+type Section = { sectionKey: SectionKey; content: { text: string } | null };
 
 export default function PlanPage() {
   const [texts, setTexts] = useState<Record<string, string>>({});
@@ -12,7 +12,7 @@ export default function PlanPage() {
 
   useEffect(() => {
     api<{ sections: Section[] }>('/api/plan').then(({ sections }) => {
-      const loaded = Object.fromEntries(sections.map((s) => [s.key, s.content?.text ?? '']));
+      const loaded = Object.fromEntries(sections.map((s) => [s.sectionKey, s.content?.text ?? '']));
       setTexts(loaded);
       setSaved(loaded);
     });

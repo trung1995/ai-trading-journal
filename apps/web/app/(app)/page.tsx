@@ -48,8 +48,8 @@ export default function Coach() {
 
   const [plan, setPlan] = useState<Record<string, string>>({});
   useEffect(() => {
-    api<{ sections: { key: string; content: { text: string } | null }[] }>('/api/plan')
-      .then(({ sections }) => setPlan(Object.fromEntries(sections.map(s => [s.key, s.content?.text ?? '']))))
+    api<{ sections: { sectionKey: string; content: { text: string } | null }[] }>('/api/plan')
+      .then(({ sections }) => setPlan(Object.fromEntries(sections.map(s => [s.sectionKey, s.content?.text ?? '']))))
   }, [])
 
   async function acceptEntry(toolCallId: string, entry: DiaryEntryInput) {
