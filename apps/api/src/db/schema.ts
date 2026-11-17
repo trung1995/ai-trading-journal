@@ -2,7 +2,7 @@ import { pgTable, uuid, text, timestamp, numeric, integer, jsonb, index, unique,
 import { sql } from 'drizzle-orm';
 import { authUsers } from 'drizzle-orm/supabase';
 import { SECTION_KEYS, DIARY_TYPES } from '@journal/shared';
-import type { TradeToolInput, PreSessionToolInput, PostSessionToolInput, UpdatePlanInput } from '@journal/shared';
+import type { TradeToolInput, PreSessionToolInput, PostSessionToolInput, UpdatePlanInput, PlanSectionInput } from '@journal/shared';
 
 type ToolInput = TradeToolInput | PreSessionToolInput | PostSessionToolInput | UpdatePlanInput;
 export type CoachMessageData =
@@ -17,7 +17,7 @@ export const planSections = pgTable('plan_sections', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: userId(),
   sectionKey: text('section_key', { enum: SECTION_KEYS }).notNull(),
-  content: jsonb('content').notNull(),
+  content: jsonb('content').$type<PlanSectionInput>().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   unique('plan_sections_user_section').on(t.userId, t.sectionKey),

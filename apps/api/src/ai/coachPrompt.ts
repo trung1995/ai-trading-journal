@@ -1,13 +1,13 @@
 import { readFile } from 'node:fs/promises';
-import { SECTION_KEYS, SECTION_LABELS, type SectionKey } from '@journal/shared';
+import { SECTION_KEYS, SECTION_LABELS, type SectionKey, type PlanSectionInput } from '@journal/shared';
 
 const RULES = await readFile(new URL('../../prompts/coach-rules.md', import.meta.url), 'utf-8');
 const cache = { anthropic: { cacheControl: { type: 'ephemeral' as const } } };
 
-type PlanRow = { sectionKey: SectionKey; content: unknown };
+type PlanRow = { sectionKey: SectionKey; content: PlanSectionInput };
 
 function formatPlan(rows: PlanRow[]): string {
-  const byKey = new Map(rows.map(r => [r.sectionKey, r.content as { text?: string }]))
+  const byKey = new Map(rows.map(r => [r.sectionKey, r.content]))
 
   return SECTION_KEYS.map(key => {
     const text = byKey.get(key)?.text?.trim();
