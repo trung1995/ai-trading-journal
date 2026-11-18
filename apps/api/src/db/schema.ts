@@ -34,7 +34,7 @@ export const diaryEntries = pgTable('diary_entries', {
   rawTranscript: text('raw_transcript'),
   createdAt: createdAt(),
 }, (t) => [
-  index('diary_entries_user_time').on(t.userId, t.occurredAt.desc()),
+  index('diary_entries_user_time').on(t.userId, t.occurredAt.desc().nullsFirst()),
   check('diary_entries_trade_has_instrument', sql`${t.type} <> 'trade' OR ${t.instrument} is not null`)
 ]).enableRLS();
 
