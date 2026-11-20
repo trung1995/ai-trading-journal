@@ -1,8 +1,8 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { badRequest } from '../http';
 import { DiaryEntryInput } from '@journal/shared';
 import { upsertDiaryEntry, listDiaryEntries } from '../db/diary';
+import { parseInput } from '../errors';
 
 const ListQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional(),
@@ -18,28 +18,24 @@ const Meta = z.object({ rawTranscript: z.string().max(5000).optional() });
 
 export const diaryRoutes: FastifyPluginAsync = async (app) => {
   app.get('/api/diary', async (request, reply) => {
-    const query = ListQuery.safeParse(request.query);
-    if (!query.success) return badRequest(reply, query.error);
+    const query = parseInput(ListQuery, request.query);
 
-    const entries = await listDiaryEntries(request.userId, query.data);
+    const entries = await listDiaryEntries(request.userId, query);
     return { entries };
   });
 
   app.post('/api/diary', async (request, reply) => {
-    const headers = IdempotencyHeaders.safeParse(request.headers);
-    if (!headers.success) return badRequest(reply, headers.error);
+    const headers = parseInput(IdempotencyHeaders, request.headers);
 
-    const body = DiaryEntryInput.safeParse(request.body);
-    if (!body.success) return badRequest(reply, body.error);
+    const body = parseInput(DiaryEntryInput, request.body);
 
-    const meta = Meta.safeParse(request.body);
-    if (!meta.success) return badRequest(reply, meta.error);
+    const meta = parseInput(Meta, request.body);
 
     const { entry, created } = await upsertDiaryEntry(
       request.userId,
-      body.data,
-      headers.data['idempotency-key'],
-      meta.data.rawTranscript,
+      body,
+      headers['idempotency-key'],
+      meta.rawTranscript,
     );
     return reply.code(created ? 201 : 200).send(entry);
   });

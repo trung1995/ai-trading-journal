@@ -1,8 +1,8 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { badRequest } from '../http';
 import { storageAs } from '../storage';
 import { transcribe } from '../ai/transcribe';
+import { AppError, parseInput } from '../errors';
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const Body = z.object({
@@ -11,16 +11,14 @@ const Body = z.object({
 
 export const voiceRoutes: FastifyPluginAsync = async (app) => {
   app.post('/api/transcribe', async (request, reply) => {
-    const body = Body.safeParse(request.body);
-    if (!body.success) return badRequest(reply, body.error);
+    const { path } = parseInput(Body, request.body);
 
-    const { path } = body.data;
     if (!path.startsWith(`${request.userId}/`)) {
-      return reply.code(404).send({ error: 'not_found' });
+      throw new AppError(404, 'not_found', 'Запись не найдена');
     }
 
     const { data: audio, error } = await storageAs(request.headers.authorization!).download(path);
-    if (error || !audio) return reply.code(404).send({ error: 'not_found' });
+    if (error || !audio) throw new AppError(404, 'not_found', 'Запись не найдена');
 
     const started = Date.now();
     try {
@@ -38,7 +36,7 @@ export const voiceRoutes: FastifyPluginAsync = async (app) => {
       return { text: result.text };
     } catch (err) {
       request.log.error({ err }, 'transcription failed');
-      return reply.code(502).send({ error: 'transcription_failed' });
+      throw new AppError(502, 'upstream_failed', 'Сервис распознавания недоступен. Попробуйте еще раз.');
     }
   })
 }

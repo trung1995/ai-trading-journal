@@ -15,6 +15,7 @@ import { getPlan } from '../db/plan';
 import { buildCoachSystem } from '../ai/coachPrompt';
 import { coachTools } from '@journal/shared';
 import { logCoachMessages } from '../db/coachMessages';
+import { parseInput } from '../errors';
 
 function safeTimeZone(tz: string | undefined): string {
   try {
@@ -25,17 +26,9 @@ function safeTimeZone(tz: string | undefined): string {
 
 export const chatRoutes: FastifyPluginAsync = async (app) => {
   app.post('/api/chat', { bodyLimit: 256 * 1024 }, async (request, reply) => {
-    const parsed = ChatRequest.safeParse(request.body);
-
-    if (!parsed.success) {
-      return reply.code(400).send({
-        error: 'invalid_request',
-        issues: parsed.error.issues.map(i => ({ path: i.path.join('.'), message: i.message }))
-      })
-    }
+    const { id: conversationId, messages, screen, timeZone } = parseInput(ChatRequest, request.body);
 
     const started = Date.now();
-    const { id: conversationId, messages, screen, timeZone } = parsed.data;
     const last = messages[messages.length - 1];
 
     const before = last.role === 'user'
@@ -62,7 +55,7 @@ export const chatRoutes: FastifyPluginAsync = async (app) => {
       instructions: system,
       tools: coachTools,
       stopWhen: stepCountIs(3),
-      messages: await convertToModelMessages(parsed.data.messages as UIMessage[]),
+      messages: await convertToModelMessages(messages as UIMessage[]),
       maxOutputTokens: 1024,
       abortSignal: abort.signal,
       onFinish: async ({ usage, steps, finalStep, finishReason }) => {
