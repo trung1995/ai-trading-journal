@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, numeric, integer, jsonb, index, unique, check } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, numeric, integer, jsonb, index, unique, check, uniqueIndex } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { authUsers } from 'drizzle-orm/supabase';
 import { SECTION_KEYS, DIARY_TYPES } from '@journal/shared';
@@ -33,8 +33,11 @@ export const diaryEntries = pgTable('diary_entries', {
   data: jsonb('data').notNull(),
   rawTranscript: text('raw_transcript'),
   createdAt: createdAt(),
+  idempotencyKey: text('idempotency_key'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   index('diary_entries_user_time').on(t.userId, t.occurredAt.desc().nullsFirst()),
+  uniqueIndex('diary_entries_user_idem').on(t.userId, t.idempotencyKey),
   check('diary_entries_trade_has_instrument', sql`${t.type} <> 'trade' OR ${t.instrument} is not null`)
 ]).enableRLS();
 

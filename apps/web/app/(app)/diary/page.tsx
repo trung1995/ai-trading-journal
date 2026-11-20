@@ -12,6 +12,9 @@ const EMPTY = { instrument: 'DAX', direction: 'long', entry: '', stop: '', take:
 const num = (v: string) => (v.trim() === '' ? null : Number(v));
 
 export default function DiaryPage() {
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const [submitting, setSubmitting] = useState(false);
+
   const [entries, setEntries] = useState<DiaryEntry[]>([]);
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState<string[]>([]);
@@ -26,6 +29,8 @@ export default function DiaryPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting) return;
+
     const parsed = DiaryEntryInput.safeParse({
       type: 'trade',
       instrument: form.instrument,
@@ -40,10 +45,23 @@ export default function DiaryPage() {
       setErrors(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
       return;
     }
-    await api('/api/diary', { method: 'POST', body: JSON.stringify(parsed.data) });
-    setErrors([]);
-    setForm(EMPTY);
-    load();
+
+    setSubmitting(true);
+    try {
+      await api('/api/diary', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey },
+        body: JSON.stringify(parsed.data)
+      });
+      setErrors([]);
+      setForm(EMPTY);
+      setIdempotencyKey(crypto.randomUUID())
+      load();
+    } catch {
+      setErrors(['Не удалось сохранить. Попробуйте еще раз.'])
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -62,7 +80,7 @@ export default function DiaryPage() {
         <input placeholder="Результат, пункты (необязательно)" inputMode="decimal" {...field('resultPoints')} />
         <input placeholder="Эмоция" {...field('emotion')} />
         {errors.length > 0 && <ul style={{ color: 'crimson' }}>{errors.map((m) => <li key={m}>{m}</li>)}</ul>}
-        <button type="submit">Добавить сделку</button>
+        <button type="submit" disabled={submitting}>Добавить сделку</button>
       </form>
 
       <ul>

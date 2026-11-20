@@ -1,4 +1,4 @@
-import { and, desc, eq, lt } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, lt, sql } from 'drizzle-orm';
 import type { DiaryEntryInput } from '@journal/shared';
 import { db } from './client';
 import { diaryEntries, type DiaryEntry, NewDiaryEntry } from './schema';
@@ -28,9 +28,32 @@ function fromRow(row: DiaryEntry) {
   }
 }
 
-export async function createDiaryEntry(userId: string, input: DiaryEntryInput, rawTranscript?: string) {
-  const [row] = await db.insert(diaryEntries).values(toRow(userId, input, rawTranscript)).returning();
-  return fromRow(row);
+export async function upsertDiaryEntry(
+  userId: string,
+  input: DiaryEntryInput,
+  idempotencyKey: string,
+  rawTranscript?: string,
+) {
+  const row = toRow(userId, input, rawTranscript);
+
+  const [result] = await db
+    .insert(diaryEntries)
+    .values({ ...row, idempotencyKey })
+    .onConflictDoUpdate({
+      target: [diaryEntries.userId, diaryEntries.idempotencyKey],
+      set: {
+        type: row.type,
+        instrument: row.instrument ?? null,
+        resultPoints: row.resultPoints ?? null,
+        data: row.data,
+        ...(input.occurredAt !== undefined && { occurredAt: row.occurredAt }),
+        updatedAt: new Date()
+      },
+    })
+    .returning({ ...getTableColumns(diaryEntries), inserted: sql<boolean>`(xmax = 0)` });
+
+  const { inserted, ...entry } = result;
+  return { entry: fromRow(entry), created: inserted }
 }
 
 export async function listDiaryEntries(userId: string, opts: { limit?: number; before?: Date } = {}) {

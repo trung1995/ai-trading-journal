@@ -54,7 +54,11 @@ export default function Coach() {
 
   async function acceptEntry(toolCallId: string, entry: DiaryEntryInput) {
     const rawTranscript = transcriptFor(toolCallId);
-    await api('/api/diary', { method: 'POST', body: JSON.stringify({ ...entry, rawTranscript }) });
+    await api('/api/diary', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': toolCallId },
+      body: JSON.stringify({ ...entry, rawTranscript })
+    });
     switch (entry.type) {
       case 'trade': {
         const { type, occurredAt, ...saved } = entry;

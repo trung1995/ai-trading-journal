@@ -23,7 +23,7 @@ export function buildApp() {
   app.register(cors, {
     origin: [env.WEB_ORIGIN],
     methods: ['GET', 'POST', 'PUT'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
   });
 
   // Routes that need a user. The hook only applies to routes registered inside this scope.
