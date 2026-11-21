@@ -1,7 +1,8 @@
-import { and, desc, eq, getTableColumns, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, sql } from 'drizzle-orm';
 import type { DiaryEntryInput } from '@journal/shared';
 import { db } from './client';
 import { diaryEntries, type DiaryEntry, NewDiaryEntry } from './schema';
+import { type DiaryCursor, encodeCursor } from '../cursor';
 
 function toRow(userId: string, input: DiaryEntryInput, rawTranscript?: string): NewDiaryEntry {
   const common = { userId, type: input.type, occurredAt: input.occurredAt ? new Date(input.occurredAt) : new Date(), rawTranscript };
@@ -56,11 +57,28 @@ export async function upsertDiaryEntry(
   return { entry: fromRow(entry), created: inserted }
 }
 
-export async function listDiaryEntries(userId: string, opts: { limit?: number; before?: Date } = {}) {
+export async function listDiaryEntries(
+  userId: string,
+  opts: { limit?: number; cursor?: DiaryCursor } = {}
+) {
   const limit = Math.min(opts.limit ?? 20, 100);
-  const where = opts.before
-    ? and(eq(diaryEntries.userId, userId), lt(diaryEntries.occurredAt, opts.before))
-    : eq(diaryEntries.userId, userId);
-  const rows = await db.select().from(diaryEntries).where(where).orderBy(desc(diaryEntries.occurredAt)).limit(limit);
-  return rows.map(fromRow);
+  const byUser = eq(diaryEntries.userId, userId);
+  const where = opts.cursor
+    ? and(byUser, sql`(${diaryEntries.occurredAt}, ${diaryEntries.id}) < (${opts.cursor.t}::timestamptz, ${opts.cursor.id}::uuid)`)
+    : byUser;
+
+  const rows = await db
+    .select()
+    .from(diaryEntries)
+    .where(where)
+    .orderBy(desc(diaryEntries.occurredAt), desc(diaryEntries.id))
+    .limit(limit + 1)
+
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
+  const nextCursor = rows.length > limit && last
+    ? encodeCursor({ t: last.occurredAt.toISOString(), id: last.id })
+    : null;
+
+  return { entries: page.map(fromRow), nextCursor };
 }

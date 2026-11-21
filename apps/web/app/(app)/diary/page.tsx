@@ -7,6 +7,7 @@ import { api } from '../../../lib/api';
 // What GET /api/diary returns per entry (see fromRow in apps/api/src/db/diary.ts):
 // the input fields plus id, with occurredAt always set (Date serialized to an ISO string).
 type DiaryEntry = DiaryEntryInput & { id: string; occurredAt: string };
+type DiaryPage = { entries: DiaryEntry[]; nextCursor: string | null };
 
 const EMPTY = { instrument: 'DAX', direction: 'long', entry: '', stop: '', take: '', resultPoints: '', emotion: '' };
 const num = (v: string) => (v.trim() === '' ? null : Number(v));
@@ -16,10 +17,32 @@ export default function DiaryPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const [entries, setEntries] = useState<DiaryEntry[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState<string[]>([]);
 
-  const load = () => api<{ entries: DiaryEntry[] }>('/api/diary').then((r) => setEntries(r.entries));
+  const load = () => {
+    api<DiaryPage>('/api/diary')
+      .then((r) => {
+        setEntries(r.entries);
+        setNextCursor(r.nextCursor)
+      });
+  };
+
+  async function loadMore() {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const r = await api<DiaryPage>(`/api/diary?cursor=${encodeURIComponent(nextCursor)}`);
+      setEntries((prev) => [...prev, ...r.entries])
+      setNextCursor(r.nextCursor);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
   useEffect(() => { load(); }, []);
 
   const field = (name: keyof typeof EMPTY) => ({
@@ -92,6 +115,11 @@ export default function DiaryPage() {
           </li>
         ))}
       </ul>
+      {nextCursor && (
+        <button type="button" onClick={loadMore} disabled={loadingMore}>
+          {loadingMore ? 'Загружаю…' : 'Показать ещё'}
+        </button>
+      )}
     </main>
   );
 }

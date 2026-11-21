@@ -36,6 +36,13 @@
       "when": 1795181558542,
       "tag": "0004_careless_ogun",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795290221926,
+      "tag": "0005_faithful_meteorite",
+      "breakpoints": true
     }
   ]
 }

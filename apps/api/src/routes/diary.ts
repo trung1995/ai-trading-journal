@@ -3,10 +3,11 @@ import { z } from 'zod';
 import { DiaryEntryInput } from '@journal/shared';
 import { upsertDiaryEntry, listDiaryEntries } from '../db/diary';
 import { parseInput } from '../errors';
+import { decodeCursor } from '../cursor';
 
 const ListQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional(),
-  before: z.coerce.date().optional(),
+  cursor: z.string().max(512).optional(),
 });
 
 const IdempotencyHeaders = z.object({
@@ -18,10 +19,11 @@ const Meta = z.object({ rawTranscript: z.string().max(5000).optional() });
 
 export const diaryRoutes: FastifyPluginAsync = async (app) => {
   app.get('/api/diary', async (request, reply) => {
-    const query = parseInput(ListQuery, request.query);
-
-    const entries = await listDiaryEntries(request.userId, query);
-    return { entries };
+    const { limit, cursor } = parseInput(ListQuery, request.query);
+    return listDiaryEntries(request.userId, {
+      limit,
+      cursor: cursor ? decodeCursor(cursor) : undefined,
+    });
   });
 
   app.post('/api/diary', async (request, reply) => {

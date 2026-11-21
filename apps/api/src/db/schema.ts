@@ -27,7 +27,7 @@ export const diaryEntries = pgTable('diary_entries', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: userId(),
   type: text('type', { enum: DIARY_TYPES }).notNull(),
-  occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
+  occurredAt: timestamp('occurred_at', { withTimezone: true, precision: 3 }).notNull().defaultNow(),
   instrument: text('instrument'),
   resultPoints: numeric('result_points'),
   data: jsonb('data').notNull(),
@@ -36,7 +36,11 @@ export const diaryEntries = pgTable('diary_entries', {
   idempotencyKey: text('idempotency_key'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
-  index('diary_entries_user_time').on(t.userId, t.occurredAt.desc().nullsFirst()),
+  index('diary_entries_user_time').on(
+    t.userId, 
+    t.occurredAt.desc().nullsFirst(),
+    t.id.desc().nullsFirst(),
+  ),
   uniqueIndex('diary_entries_user_idem').on(t.userId, t.idempotencyKey),
   check('diary_entries_trade_has_instrument', sql`${t.type} <> 'trade' OR ${t.instrument} is not null`)
 ]).enableRLS();
