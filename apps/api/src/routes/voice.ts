@@ -10,7 +10,9 @@ const Body = z.object({
 });
 
 export const voiceRoutes: FastifyPluginAsync = async (app) => {
-  app.post('/api/transcribe', async (request, reply) => {
+  app.post('/api/transcribe', {
+    config: { rateLimit: { max: 10, timeWindow: '1 minute' } }
+  }, async (request, reply) => {
     const { path } = parseInput(Body, request.body);
 
     if (!path.startsWith(`${request.userId}/`)) {

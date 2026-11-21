@@ -25,7 +25,10 @@ function safeTimeZone(tz: string | undefined): string {
 }
 
 export const chatRoutes: FastifyPluginAsync = async (app) => {
-  app.post('/api/chat', { bodyLimit: 256 * 1024 }, async (request, reply) => {
+  app.post('/api/chat', {
+    bodyLimit: 256 * 1024,
+    config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+  }, async (request, reply) => {
     const { id: conversationId, messages, screen, timeZone } = parseInput(ChatRequest, request.body);
 
     const started = Date.now();

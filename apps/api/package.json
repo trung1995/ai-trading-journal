@@ -18,6 +18,7 @@
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.92",
     "@fastify/cors": "^11.3.1",
+    "@fastify/rate-limit": "^11.3.0",
     "@journal/shared": "workspace:*",
     "@supabase/supabase-js": "^2.119.0",
     "ai": "^7.0.157",

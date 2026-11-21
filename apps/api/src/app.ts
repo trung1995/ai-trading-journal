@@ -12,6 +12,7 @@ import { AppError, sendError } from './errors';
 import type { ErrorCode } from '@journal/shared';
 import { randomUUID } from 'node:crypto';
 import type { FastifyError } from 'fastify';
+import rateLimit from '@fastify/rate-limit';
 
 export function buildApp() {
   const app = Fastify({
@@ -55,13 +56,21 @@ export function buildApp() {
     origin: [env.WEB_ORIGIN],
     methods: ['GET', 'POST', 'PUT'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
-    exposedHeaders: ['x-request-id'],
+    exposedHeaders: ['x-request-id', 'retry-after', 'x-ratelimit-remaining'],
   });
 
   // Routes that need a user. The hook only applies to routes registered inside this scope.
   app.register(async (scope) => {
     scope.decorateRequest('userId', '');
     scope.addHook('onRequest', requireUser);
+
+    await scope.register(rateLimit, {
+      global: false,
+      hook: 'preHandler',
+      keyGenerator: (request) => request.userId,
+      errorResponseBuilder: (_request, context) =>
+        new AppError(429, 'rate_limited', `Слишком много запросов. Попробуйте через ${Math.ceil(context.ttl / 1000)} с.`)
+    });
 
     scope.register(chatRoutes);
     scope.register(planRoutes);
