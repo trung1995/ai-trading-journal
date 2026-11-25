@@ -6,15 +6,20 @@ import { diaryRoutes } from './routes/diary';
 import cors from '@fastify/cors';
 import { db } from './db/client';
 import { sql } from 'drizzle-orm';
-import { requireUser } from './auth';
+import { makeRequireUser, supabaseJwks } from './auth';
 import { voiceRoutes } from './routes/voice';
 import { AppError, sendError } from './errors';
 import type { ErrorCode } from '@journal/shared';
 import { randomUUID } from 'node:crypto';
 import type { FastifyError } from 'fastify';
 import rateLimit from '@fastify/rate-limit';
+import { JWTVerifyGetKey } from 'jose';
 
-export function buildApp() {
+export type AppDeps = { jwks?: JWTVerifyGetKey };
+
+export function buildApp(deps: AppDeps = {}) {
+  const requireUser = makeRequireUser(deps.jwks ?? supabaseJwks);
+
   const app = Fastify({
     logger: { level: env.NODE_ENV === 'production' ? 'info' : 'debug' },
     genReqId: () => randomUUID(),
