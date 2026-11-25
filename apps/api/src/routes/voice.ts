@@ -1,7 +1,8 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { storageAs } from '../storage';
-import { transcribe } from '../ai/transcribe';
+import { transcribe, TranscribeFn } from '../ai/transcribe';
+import { DownloadAudio } from '../storage';
 import { AppError, parseInput } from '../errors';
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
@@ -9,18 +10,20 @@ const Body = z.object({
   path: z.string().regex(new RegExp(`^${UUID}/${UUID}\\.(webm|mp4)$`))
 });
 
-export const voiceRoutes: FastifyPluginAsync = async (app) => {
+export type VoiceDeps = { transcribe: TranscribeFn; downloadAudio: DownloadAudio };
+
+export const voiceRoutes: FastifyPluginAsync<VoiceDeps> = async (app, { transcribe, downloadAudio }) => {
   app.post('/api/transcribe', {
     config: { rateLimit: { max: 10, timeWindow: '1 minute' } }
-  }, async (request, reply) => {
+  }, async (request) => {
     const { path } = parseInput(Body, request.body);
 
     if (!path.startsWith(`${request.userId}/`)) {
       throw new AppError(404, 'not_found', 'Запись не найдена');
     }
 
-    const { data: audio, error } = await storageAs(request.headers.authorization!).download(path);
-    if (error || !audio) throw new AppError(404, 'not_found', 'Запись не найдена');
+    const audio = await downloadAudio(request.headers.authorization!, path);
+    if (!audio) throw new AppError(404, 'not_found', 'Запись не найдена')
 
     const started = Date.now();
     try {

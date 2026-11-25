@@ -14,8 +14,14 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyError } from 'fastify';
 import rateLimit from '@fastify/rate-limit';
 import { JWTVerifyGetKey } from 'jose';
+import { transcribe, type TranscribeFn } from './ai/transcribe';
+import { downloadAudio, type DownloadAudio } from './storage';
 
-export type AppDeps = { jwks?: JWTVerifyGetKey };
+export type AppDeps = { 
+  jwks?: JWTVerifyGetKey;
+  transcribe?: TranscribeFn;
+  downloadAudio?: DownloadAudio;
+};
 
 export function buildApp(deps: AppDeps = {}) {
   const requireUser = makeRequireUser(deps.jwks ?? supabaseJwks);
@@ -80,7 +86,10 @@ export function buildApp(deps: AppDeps = {}) {
     scope.register(chatRoutes);
     scope.register(planRoutes);
     scope.register(diaryRoutes);
-    scope.register(voiceRoutes);
+    scope.register(voiceRoutes, {
+      transcribe: deps.transcribe ?? transcribe,
+      downloadAudio: deps.downloadAudio ?? downloadAudio,
+    });
   });
 
   return app;

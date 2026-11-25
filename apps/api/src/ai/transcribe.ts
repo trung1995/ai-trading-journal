@@ -5,6 +5,7 @@ import { transcriptionCost } from '../cost';
 const openai = new OpenAI({ apiKey: env.OPENAI_API_KEY, timeout: 30_000 });
 
 export const TRANSCRIBE_MODEL = 'gpt-4o-transcribe';
+export type TranscribeFn = typeof transcribe;
 
 const HINT = 'Трейдер диктует запись торгового дневника. Термины: DAX, EURUSD, лонг, шорт, стоп, тейк, пункты, пробой, сетап.'
 
