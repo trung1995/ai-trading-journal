@@ -7,7 +7,11 @@ export const testJwks = createLocalJWKSet({
   keys: [{ ...(await exportJWK(publicKey)), kid: KID, alg: 'ES256' }],
 });
 
-type TokenOptions = { expiresIn?: string; audience?: string; signWith?: CryptoKey };
+type TokenOptions = {
+  expiresIn?: string | number;
+  audience?: string;
+  signWith?: CryptoKey;
+};
 
 export function tokenFor(userId: string, opts: TokenOptions = {}): Promise<string> {
   return new SignJWT({ role: 'authenticated' })

@@ -5,6 +5,7 @@ import { env } from './env';
 import { AppError } from "./errors";
 
 const issuer = `${env.SUPABASE_URL}/auth/v1`;
+type TokenOptions = { expiresIn?: string | number; audience?: string; signWith?: CryptoKey };
 
 export const supabaseJwks: JWTVerifyGetKey = createRemoteJWKSet(
   new URL(`${issuer}/.well-known/jwks.json`),
