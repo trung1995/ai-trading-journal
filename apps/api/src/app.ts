@@ -16,11 +16,15 @@ import rateLimit from '@fastify/rate-limit';
 import { JWTVerifyGetKey } from 'jose';
 import { transcribe, type TranscribeFn } from './ai/transcribe';
 import { downloadAudio, type DownloadAudio } from './storage';
+import { createTradeReviewQueue, TradeReviewQueue } from './queue/tradeReview';
+import { createRedis } from './queue/connection';
+import { reviewRoutes } from './routes/review';
 
 export type AppDeps = { 
   jwks?: JWTVerifyGetKey;
   transcribe?: TranscribeFn;
   downloadAudio?: DownloadAudio;
+  reviewQueue?: TradeReviewQueue;
 };
 
 export function buildApp(deps: AppDeps = {}) {
@@ -30,6 +34,18 @@ export function buildApp(deps: AppDeps = {}) {
     logger: { level: env.NODE_ENV === 'production' ? 'info' : 'debug' },
     genReqId: () => randomUUID(),
   });
+
+  let reviewQueue = deps.reviewQueue;
+  if (!reviewQueue) {
+    const redis = createRedis();
+    reviewQueue = createTradeReviewQueue(redis);
+
+    const queue = reviewQueue;
+    app.addHook('onClose', async () => {
+      await queue.close();
+      await redis.quit();
+    });
+  }
 
   app.addHook('onRequest', async (request, reply) => {
     reply.header('x-request-id', request.id);
@@ -86,6 +102,7 @@ export function buildApp(deps: AppDeps = {}) {
     scope.register(chatRoutes);
     scope.register(planRoutes);
     scope.register(diaryRoutes);
+    scope.register(reviewRoutes, { reviewQueue })
     scope.register(voiceRoutes, {
       transcribe: deps.transcribe ?? transcribe,
       downloadAudio: deps.downloadAudio ?? downloadAudio,

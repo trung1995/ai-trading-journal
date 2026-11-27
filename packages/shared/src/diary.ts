@@ -61,6 +61,9 @@ export function tradeWarnings(t: { direction: 'long' | 'short'; entry: number; s
   return w
 }
 
+export type TradeData = Omit<TradeToolInput, 'instrument' | 'resultPoints'>;
+export type DiaryEntryData = TradeData | PreSessionToolInput | PostSessionToolInput;
+
 export const DiaryEntryInput = z.discriminatedUnion('type', [PreSession, Trade, PostSession]);
 export type DiaryEntryInput = z.infer<typeof DiaryEntryInput>;
 

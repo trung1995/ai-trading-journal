@@ -21,7 +21,7 @@ function fromRow(row: DiaryEntry) {
     id: row.id,
     type: row.type,
     occurredAt: row.occurredAt,
-    ...(row.data as object),
+    ...row.data,
     ...(row.type === 'trade' && {
       instrument: row.instrument,
       resultPoints: row.resultPoints === null ? null : Number(row.resultPoints),

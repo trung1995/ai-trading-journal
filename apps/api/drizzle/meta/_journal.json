@@ -43,6 +43,13 @@
       "when": 1795290221926,
       "tag": "0005_faithful_meteorite",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795781024987,
+      "tag": "0006_reflective_human_robot",
+      "breakpoints": true
     }
   ]
 }

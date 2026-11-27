@@ -6,7 +6,7 @@ const cache = { anthropic: { cacheControl: { type: 'ephemeral' as const } } };
 
 type PlanRow = { sectionKey: SectionKey; content: PlanSectionInput };
 
-function formatPlan(rows: PlanRow[]): string {
+export function formatPlan(rows: PlanRow[]): string {
   const byKey = new Map(rows.map(r => [r.sectionKey, r.content]))
 
   return SECTION_KEYS.map(key => {
