@@ -9,7 +9,8 @@
     "debug": "tsx watch --inspect=9229 src/server.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "worker": "tsx watch src/worker.ts"
   },
   "keywords": [],
   "author": "",
@@ -22,11 +23,14 @@
     "@journal/shared": "workspace:*",
     "@supabase/supabase-js": "^2.119.0",
     "ai": "^7.0.157",
+    "bullmq": "^6.7.10",
     "dotenv": "^18.0.9",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.7",
+    "ioredis": "^6.1.0",
     "jose": "^6.2.15",
     "openai": "^7.51.0",
+    "pino": "^10.4.0",
     "postgres": "^4.0.0",
     "zod": "^4.6.7"
   },
