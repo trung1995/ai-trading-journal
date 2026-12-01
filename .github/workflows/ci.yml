@@ -25,6 +25,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - uses: supabase/setup-cli@v1
+        with:
+          version: 3.3.0
       - run: supabase start
 
       - name: Typecheck
