@@ -1,6 +1,11 @@
 import { z } from 'zod';
+import { SECTION_KEYS } from './domain';
 
-const base = { occurredAt: z.coerce.date().optional() };
+const base = {
+  // ISO string, not z.date(): this schema is also an AI tool input, and Date has no JSON Schema form.
+  occurredAt: z.iso.datetime({ offset: true }).optional()
+    .describe('ISO 8601 date-time with offset. Omit unless the trader states the time explicitly')
+};
 
 const PreSession = z.object({
   type: z.literal('pre_session'), ...base,
@@ -11,14 +16,14 @@ const PreSession = z.object({
 
 const Trade = z.object({
   type: z.literal('trade'), ...base,
-  instrument: z.string().min(1).max(20),
+  instrument: z.string().min(1).max(20).describe('Ticker as the trader said it, e.g. DAX, EURUSD'),
   direction: z.enum(['long', 'short']),
-  entry: z.number(),
-  stop: z.number(),
-  take: z.number().nullable(),
-  resultPoints: z.number().nullable(),
-  reason: z.string().max(1000).optional(),
-  emotion: z.string().max(100).optional(),
+  entry: z.number().describe('Entry price. If the trader corrected themselves, the final value'),
+  stop: z.number().describe('Stop-loss price'),
+  take: z.number().nullable().describe('Take-profit price. null if not mentioned - never guess'),
+  resultPoints: z.number().nullable().describe('Result in points, negative for a loss. null if not mentioned or the trade is open'),
+  reason: z.string().max(1000).optional().describe('Why the trader entered, in their words'),
+  emotion: z.string().max(100).optional().describe('How the trader felt, one or two words'),
 });
 
 const PostSession = z.object({
@@ -26,6 +31,38 @@ const PostSession = z.object({
   summary: z.string().max(2000),
   violations: z.array(z.string().max(200)).max(20)
 })
+
+export const TradeToolInput = Trade.omit({ type: true, occurredAt: true });
+export const PreSessionToolInput = PreSession.omit({ type: true, occurredAt: true });
+export const PostSessionToolInput = PostSession.omit({ type: true, occurredAt: true });
+
+export type TradeToolInput = z.infer<typeof TradeToolInput>;
+export type PreSessionToolInput = z.infer<typeof PreSessionToolInput>;
+export type PostSessionToolInput = z.infer<typeof PostSessionToolInput>;
+
+export const UpdatePlanInput = z.object({
+  sectionKey: z.enum(SECTION_KEYS).describe('Which plan section to change'),
+  text: z.string().min(1).max(5000).describe(
+    'The FULL new text of the section: keep the trader\'s existing rules and apply the change. Not a diff.'
+  )
+});
+export type UpdatePlanInput = z.infer<typeof UpdatePlanInput>;
+
+export function tradeWarnings(t: { direction: 'long' | 'short'; entry: number; stop: number; take: number | null }): string[] {
+  const w: string[] = [];
+  const long = t.direction === 'long';
+  if (long ? t.stop >= t.entry : t.stop <= t.entry) {
+    w.push('Стоп не с той стороны от входа - проверь, не перепутаны ли стоп и тейк')
+  }
+  if (t.take !== null && (long ? t.take <= t.entry : t.take >= t.entry)) {
+    w.push('Тейк не с той стороны от входа')
+  }
+
+  return w
+}
+
+export type TradeData = Omit<TradeToolInput, 'instrument' | 'resultPoints'>;
+export type DiaryEntryData = TradeData | PreSessionToolInput | PostSessionToolInput;
 
 export const DiaryEntryInput = z.discriminatedUnion('type', [PreSession, Trade, PostSession]);
 export type DiaryEntryInput = z.infer<typeof DiaryEntryInput>;

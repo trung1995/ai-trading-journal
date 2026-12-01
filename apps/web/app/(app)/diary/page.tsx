@@ -2,17 +2,47 @@
 
 import { useEffect, useState } from 'react';
 import { DiaryEntryInput } from '@journal/shared';
-import { api } from '../../lib/api';
+import { api } from '../../../lib/api';
+
+// What GET /api/diary returns per entry (see fromRow in apps/api/src/db/diary.ts):
+// the input fields plus id, with occurredAt always set (Date serialized to an ISO string).
+type DiaryEntry = DiaryEntryInput & { id: string; occurredAt: string };
+type DiaryPage = { entries: DiaryEntry[]; nextCursor: string | null };
 
 const EMPTY = { instrument: 'DAX', direction: 'long', entry: '', stop: '', take: '', resultPoints: '', emotion: '' };
 const num = (v: string) => (v.trim() === '' ? null : Number(v));
 
 export default function DiaryPage() {
-  const [entries, setEntries] = useState<any[]>([]);
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const [submitting, setSubmitting] = useState(false);
+
+  const [entries, setEntries] = useState<DiaryEntry[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState<string[]>([]);
 
-  const load = () => api<{ entries: any[] }>('/api/diary').then((r) => setEntries(r.entries));
+  const load = () => {
+    api<DiaryPage>('/api/diary')
+      .then((r) => {
+        setEntries(r.entries);
+        setNextCursor(r.nextCursor)
+      });
+  };
+
+  async function loadMore() {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const r = await api<DiaryPage>(`/api/diary?cursor=${encodeURIComponent(nextCursor)}`);
+      setEntries((prev) => [...prev, ...r.entries])
+      setNextCursor(r.nextCursor);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
   useEffect(() => { load(); }, []);
 
   const field = (name: keyof typeof EMPTY) => ({
@@ -22,6 +52,8 @@ export default function DiaryPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting) return;
+
     const parsed = DiaryEntryInput.safeParse({
       type: 'trade',
       instrument: form.instrument,
@@ -36,10 +68,23 @@ export default function DiaryPage() {
       setErrors(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
       return;
     }
-    await api('/api/diary', { method: 'POST', body: JSON.stringify(parsed.data) });
-    setErrors([]);
-    setForm(EMPTY);
-    load();
+
+    setSubmitting(true);
+    try {
+      await api('/api/diary', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey },
+        body: JSON.stringify(parsed.data)
+      });
+      setErrors([]);
+      setForm(EMPTY);
+      setIdempotencyKey(crypto.randomUUID())
+      load();
+    } catch {
+      setErrors(['Не удалось сохранить. Попробуйте еще раз.'])
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -58,7 +103,7 @@ export default function DiaryPage() {
         <input placeholder="Результат, пункты (необязательно)" inputMode="decimal" {...field('resultPoints')} />
         <input placeholder="Эмоция" {...field('emotion')} />
         {errors.length > 0 && <ul style={{ color: 'crimson' }}>{errors.map((m) => <li key={m}>{m}</li>)}</ul>}
-        <button type="submit">Добавить сделку</button>
+        <button type="submit" disabled={submitting}>Добавить сделку</button>
       </form>
 
       <ul>
@@ -70,6 +115,11 @@ export default function DiaryPage() {
           </li>
         ))}
       </ul>
+      {nextCursor && (
+        <button type="button" onClick={loadMore} disabled={loadingMore}>
+          {loadingMore ? 'Загружаю…' : 'Показать ещё'}
+        </button>
+      )}
     </main>
   );
 }

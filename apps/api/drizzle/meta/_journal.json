@@ -8,6 +8,48 @@
       "when": 1793705267868,
       "tag": "0000_living_speed",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793964866133,
+      "tag": "0001_voice_notes_storage",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794590901609,
+      "tag": "0002_careful_whizzer",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795006328998,
+      "tag": "0003_breezy_purple_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795181558542,
+      "tag": "0004_careless_ogun",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795290221926,
+      "tag": "0005_faithful_meteorite",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795781024987,
+      "tag": "0006_reflective_human_robot",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,10 @@
+**/node_modules
+**/.env
+**/.env.local
+.git
+.github
+apps/web
+apps/api/evals
+supabase
+**/*.md
+!apps/api/prompts/*.md

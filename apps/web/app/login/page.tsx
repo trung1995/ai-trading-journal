@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../lib/supabase';
+import { useSession } from '@/lib/useSession';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -10,6 +11,12 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [error, setError] = useState<string | null>(null);
+
+  const session = useSession();
+
+  useEffect(() => {
+    if (session) router.replace('/')
+  }, [session, router])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -21,9 +28,11 @@ export default function LoginPage() {
     if (error) {
       setError(error.message);
     } else {
-      router.push('/');
+      router.replace('/');
     }
   }
+
+  if (session !== null) return null;
 
   return (
     <main style={{ maxWidth: 360, margin: '40px auto'}}>

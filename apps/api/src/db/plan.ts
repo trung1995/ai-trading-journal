@@ -11,10 +11,10 @@ export async function getPlan(userId: string) {
 
 export async function upsertPlanSection(userId: string, sectionKey: SectionKey, content: PlanSectionInput) {
   const [row] = await db.insert(planSections)
-  .values({ userId, sectionKey, content })
-  .onConflictDoUpdate({
-    target: [planSections.userId, planSections.sectionKey],
-    set: { content, updatedAt: new Date() },
-  }).returning()
+    .values({ userId, sectionKey, content })
+    .onConflictDoUpdate({
+      target: [planSections.userId, planSections.sectionKey],
+      set: { content, updatedAt: new Date() },
+    }).returning()
   return row;
 };

@@ -1,16 +1,24 @@
-import { pgTable, uuid, text, timestamp, numeric, integer, jsonb, index, unique, check } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, numeric, integer, jsonb, index, unique, check, uniqueIndex } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { authUsers } from 'drizzle-orm/supabase';
 import { SECTION_KEYS, DIARY_TYPES } from '@journal/shared';
+import type { DiaryEntryData } from '@journal/shared';
+import type { TradeToolInput, PreSessionToolInput, PostSessionToolInput, UpdatePlanInput, PlanSectionInput } from '@journal/shared';
 
-const userId = () => uuid('user_id').notNull().references(() => authUsers.id, { onDelete: 'cascade' }); 
+type ToolInput = TradeToolInput | PreSessionToolInput | PostSessionToolInput | UpdatePlanInput;
+export type CoachMessageData =
+  | { kind: 'user'; source: 'voice' | 'text' }
+  | { kind: 'assistant'; toolCalls: { toolCallId: string; toolName: string }[]; finishReason: string }
+  | { kind: 'tool'; toolCallId: string; toolName: string; input: ToolInput; status: 'saved' | 'rejected'; saved?: ToolInput };
+
+const userId = () => uuid('user_id').notNull().references(() => authUsers.id, { onDelete: 'cascade' });
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 
 export const planSections = pgTable('plan_sections', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: userId(),
   sectionKey: text('section_key', { enum: SECTION_KEYS }).notNull(),
-  content: jsonb('content').notNull(),
+  content: jsonb('content').$type<PlanSectionInput>().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   unique('plan_sections_user_section').on(t.userId, t.sectionKey),
@@ -20,22 +28,54 @@ export const diaryEntries = pgTable('diary_entries', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: userId(),
   type: text('type', { enum: DIARY_TYPES }).notNull(),
-  occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
+  occurredAt: timestamp('occurred_at', { withTimezone: true, precision: 3 }).notNull().defaultNow(),
   instrument: text('instrument'),
   resultPoints: numeric('result_points'),
-  data: jsonb('data').notNull(),
+  data: jsonb('data').$type<DiaryEntryData>().notNull(),
   rawTranscript: text('raw_transcript'),
   createdAt: createdAt(),
+  idempotencyKey: text('idempotency_key'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
-  index('diary_entries_user_time').on(t.userId, t.occurredAt.desc()),
+  index('diary_entries_user_time').on(
+    t.userId, 
+    t.occurredAt.desc().nullsFirst(),
+    t.id.desc().nullsFirst(),
+  ),
+  uniqueIndex('diary_entries_user_idem').on(t.userId, t.idempotencyKey),
   check('diary_entries_trade_has_instrument', sql`${t.type} <> 'trade' OR ${t.instrument} is not null`)
+]).enableRLS();
+
+export const REVIEW_STATUSES = ['pending', 'ready', 'failed'] as const;
+
+export type TradeReviewContent = {
+  verdict: 'by_plan' | 'violation' | 'unclear';
+  summary: string;
+  improvements: string[];
+}
+
+export const tradeReviews = pgTable('trade_reviews', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  entryId: uuid('entry_id').notNull().references(() => diaryEntries.id, { onDelete: 'cascade' }),
+  userId: userId(),
+  status: text('status', { enum: REVIEW_STATUSES }).notNull(),
+  content: jsonb('content').$type<TradeReviewContent>(),
+  error: text('error'),
+  model: text('model'),
+  costUsd: numeric('cost_usd'),
+  createdAt: createdAt(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex('trade_reviews_entry').on(t.entryId),
+  check('trade_reviews_ready_has_content', sql`${t.status} <> 'ready' OR ${t.content} is not null`),
 ]).enableRLS();
 
 export const coachMessages = pgTable('coach_messages', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: userId(),
   conversationId: uuid('conversation_id').notNull(),
-  role: text('role', { enum: ['user', 'assistant']}).notNull(),
+  role: text('role', { enum: ['user', 'assistant', 'tool'] }).notNull(),
+  data: jsonb('data').$type<CoachMessageData>(),
   content: text('content').notNull(),
   model: text('model'),
   inputTokens: integer('input_tokens'),

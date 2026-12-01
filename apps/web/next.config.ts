@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   transpilePackages: ['@journal/shared'],
+  experimental: {
+    agentUpgrade: "security",
+  },
   // /* config options here */
   // experimental: {
   //   agentFeedback: true,
