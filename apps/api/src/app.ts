@@ -20,12 +20,19 @@ import { createTradeReviewQueue, TradeReviewQueue } from './queue/tradeReview';
 import { createRedis } from './queue/connection';
 import { reviewRoutes } from './routes/review';
 
-export type AppDeps = { 
+export type AppDeps = {
   jwks?: JWTVerifyGetKey;
   transcribe?: TranscribeFn;
   downloadAudio?: DownloadAudio;
   reviewQueue?: TradeReviewQueue;
 };
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms)),
+  ]);
+}
 
 export function buildApp(deps: AppDeps = {}) {
   const requireUser = makeRequireUser(deps.jwks ?? supabaseJwks);
@@ -33,6 +40,7 @@ export function buildApp(deps: AppDeps = {}) {
   const app = Fastify({
     logger: { level: env.NODE_ENV === 'production' ? 'info' : 'debug' },
     genReqId: () => randomUUID(),
+    trustProxy: true,
   });
 
   let reviewQueue = deps.reviewQueue;
@@ -77,6 +85,18 @@ export function buildApp(deps: AppDeps = {}) {
   app.get('/health/db', async () => {
     await db.execute(sql`select 1`)
     return { ok: true };
+  })
+  app.get('/health/ready', async (request, reply) => {
+    try {
+      await withTimeout(Promise.all([
+        db.execute(sql`select 1`),
+        reviewQueue.count(),
+      ]), 2000)
+      return { ok: true };
+    } catch (err) {
+      request.log.warn({ err }, 'not ready');
+      return reply.code(503).send({ ok: false });
+    }
   })
 
   app.register(cors, {
