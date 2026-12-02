@@ -7,6 +7,7 @@ export type TradeForm = {
   stop: string;
   take: string;
   resultPoints: string;
+  reason: string;
   emotion: string;
 };
 
@@ -25,6 +26,7 @@ export function toForm(t: TradeToolInput): TradeForm {
     stop: String(t.stop),
     take: t.take === null ? '' : String(t.take),
     resultPoints: t.resultPoints === null ? '' : String(t.resultPoints),
+    reason: t.reason ?? '',
     emotion: t.emotion ?? '',
   };
 }
@@ -39,6 +41,7 @@ export function fromForm(f: TradeForm) {
     stop: num(f.stop),
     take: num(f.take),
     resultPoints: num(f.resultPoints),
-    emotion: f.emotion || undefined,
+    reason: f.reason.trim() || null,
+    emotion: f.emotion.trim() || null,
   });
 }

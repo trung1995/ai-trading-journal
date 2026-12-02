@@ -76,6 +76,9 @@ function TradeCard({ trade, onAccept, onReject }: { trade: TradeEntry } & Omit<P
 
         <span>Эмоция</span>
         <input value={form.emotion} onChange={(e) => setField('emotion', e.target.value)} />
+
+        <span>Причина входа</span>
+        <input value={form.reason} placeholder="не указано" onChange={(e) => setField('reason', e.target.value)} />
       </div>
 
       {warnings.map((w) => <p key={w} style={{ color: '#9a6700' }}>⚠ {w}</p>)}
