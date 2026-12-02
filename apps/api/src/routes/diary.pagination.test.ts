@@ -28,7 +28,7 @@ describe('GET /api/diary pagination', () => {
         method: 'POST',
         url: '/api/diary',
         headers: { authorization, 'idempotency-key': `tie-${i}` },
-        payload: { type: 'trade', instrument: 'TIE', direction: 'long', entry: 18450, stop: 18420, take: null, resultPoints: null, occurredAt },
+        payload: { type: 'trade', instrument: 'TIE', direction: 'long', entry: 18450, stop: 18420, take: null, resultPoints: null, occurredAt, reason: null, emotion: null },
       });
     }
 

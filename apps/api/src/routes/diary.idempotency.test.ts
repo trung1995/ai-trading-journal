@@ -6,7 +6,7 @@ import { testJwks, tokenFor } from '../../test/auth';
 import { createUser, countEntries } from '../../test/db';
 
 const trade = (entry: number) => ({
-  type: 'trade', instrument: 'DAX', direction: 'long', entry, stop: 18420, take: null, resultPoints: null,
+  type: 'trade', instrument: 'DAX', direction: 'long', entry, stop: 18420, take: null, resultPoints: null, reason: null, emotion: null,
 });
 
 describe('POST /api/diary idempotency', () => {

@@ -22,7 +22,7 @@ export async function createTrade(userId: string): Promise<string> {
       userId,
       type: 'trade',
       instrument: 'DAX',
-      data: { direction: 'long', entry: 18450, stop: 18420, take: null },
+      data: { direction: 'long', entry: 18450, stop: 18420, take: null, reason: null, emotion: null },
     })
     .returning({ id: diaryEntries.id });
   if (!row) throw new Error('trade not created');
