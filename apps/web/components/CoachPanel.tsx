@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Mic, SendHorizontal, Square } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { usePlan } from '@/lib/plan';
 
 const transport = new DefaultChatTransport({
   api: `${process.env.NEXT_PUBLIC_API_URL}/api/chat`,
@@ -55,11 +56,7 @@ export function CoachPanel() {
     endRef.current?.scrollIntoView({ block: 'end' });
   }, [messages, voiceStatus])
 
-  const [plan, setPlan] = useState<Record<string, string>>({});
-  useEffect(() => {
-    api<{ sections: { sectionKey: string; content: { text: string } | null }[] }>('/api/plan')
-      .then(({ sections }) => setPlan(Object.fromEntries(sections.map(s => [s.sectionKey, s.content?.text ?? '']))))
-  }, [])
+  const { plan, savePlan } = usePlan();
 
   async function acceptEntry(toolCallId: string, entry: DiaryEntryInput) {
     const rawTranscript = transcriptFor(toolCallId);
@@ -85,8 +82,7 @@ export function CoachPanel() {
   }
 
   async function acceptPlan(toolCallId: string, edited: UpdatePlanInput) {
-    await api(`/api/plan/${edited.sectionKey}`, { method: 'PUT', body: JSON.stringify({ text: edited.text }) });
-    setPlan((s) => ({ ...s, [edited.sectionKey]: edited.text }));
+    await savePlan(edited.sectionKey, edited.text);
     addToolOutput({ tool: 'update_plan', toolCallId, output: { status: 'saved', saved: edited } });
   }
 
@@ -129,7 +125,7 @@ export function CoachPanel() {
     }
   }
 
-    return (
+  return (
     <aside
       aria-label="AI-коуч"
       className="flex flex-col border-t border-border bg-card md:col-span-2 xl:sticky xl:top-0 xl:col-span-1 xl:h-dvh xl:border-l xl:border-t-0"
