@@ -1,25 +1,26 @@
 'use client';
 
 import { useState } from 'react';
-import { SECTION_LABELS, UpdatePlanInput, type SectionKey } from '@journal/shared';
+import { SECTION_LABELS, type UpdatePlanInput } from '@journal/shared';
+import { ProposalActions, ProposalCard } from './ProposalCard';
 
 type Props = {
   input: UpdatePlanInput;
   currentText: string;
   onAccept: (edited: UpdatePlanInput) => Promise<void>;
   onReject: () => void;
-}
+};
 
 export function PlanCard({ input, currentText, onAccept, onReject }: Props) {
   const [text, setText] = useState(input.text);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  function handleAccept() {
+  async function handleAccept() {
     setSaving(true);
     setFailed(false);
     try {
-      onAccept({ sectionKey: input.sectionKey, text });
+      await onAccept({ sectionKey: input.sectionKey, text });
     } catch {
       setFailed(true);
     } finally {
@@ -28,19 +29,27 @@ export function PlanCard({ input, currentText, onAccept, onReject }: Props) {
   }
 
   return (
-    <div style={{ border: '1px solid #ddd', borderRadius: 8, padding: 12, margin: '8px 0' }}>
-      <b>Изменить план: {SECTION_LABELS[input.sectionKey]}</b>
-      <p style={{ color: '#666', marginBottom: 4 }}>Было:</p>
-      <p style={{ whiteSpace: 'pre-wrap', textDecoration: currentText ? 'none' : undefined }}>
-        {currentText || '(не заполнено)'}
-      </p>
-      <p style={{ color: '#666', marginBottom: 4 }}>Станет:</p>
-      <textarea rows={4} style={{ width: '100%' }} value={text} onChange={(e) => setText(e.target.value)} />
-      <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-        <button onClick={handleAccept} disabled={saving}>{saving ? 'Сохраняю…' : 'Принять'}</button>
-        <button onClick={onReject}>Отменить</button>
-        {failed && <p style={{ color: 'crimson' }}>Не удалось сохранить. Попробуй ещё раз.</p>}
+    <ProposalCard
+      title={`План · ${SECTION_LABELS[input.sectionKey]}`}
+      subtitle="Проверь изменение перед сохранением"
+      footer={<ProposalActions saving={saving} onAccept={handleAccept} onReject={onReject} />}
+    >
+      <div className="flex flex-col gap-1">
+        <span className="text-xs text-muted-foreground">Было</span>
+        <p className="whitespace-pre-wrap rounded-xl bg-muted px-3 py-2.5 text-sm text-muted-foreground">
+          {currentText || 'Не заполнено'}
+        </p>
       </div>
-    </div>
+      <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+        Станет
+        <textarea
+          rows={3}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          className="field-sizing-content min-h-20 resize-none rounded-xl border border-input bg-transparent px-3 py-2.5 text-sm leading-relaxed text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+        />
+      </label>
+      {failed && <p role="alert" className="text-sm text-destructive">Не удалось сохранить. Попробуй ещё раз.</p>}
+    </ProposalCard>
   );
 }

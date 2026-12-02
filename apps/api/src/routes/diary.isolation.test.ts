@@ -6,7 +6,7 @@ import { testJwks, tokenFor } from '../../test/auth';
 import { createUser, countEntries } from '../../test/db';
 
 const trade = (instrument: string) => ({
-  type: 'trade', instrument, direction: 'long', entry: 18450, stop: 18420, take: null, resultPoints: null,
+  type: 'trade', instrument, direction: 'long', entry: 18450, stop: 18420, take: null, resultPoints: null, reason: null, emotion: null,
 });
 
 describe('diary isolation between users', () => {

@@ -34,7 +34,8 @@ export function ManualTradeForm({ onSaved }: { onSaved: () => void }) {
       stop: num(form.stop),
       take: num(form.take),
       resultPoints: num(form.resultPoints),
-      emotion: form.emotion || undefined,
+      emotion: form.emotion.trim() || null,
+      reason: null,
     });
     if (!parsed.success) {
       setErrors(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));

@@ -22,8 +22,8 @@ const Trade = z.object({
   stop: z.number().describe('Stop-loss price'),
   take: z.number().nullable().describe('Take-profit price. null if not mentioned - never guess'),
   resultPoints: z.number().nullable().describe('Result in points, negative for a loss. null if not mentioned or the trade is open'),
-  reason: z.string().max(1000).optional().describe('Why the trader entered, in their words'),
-  emotion: z.string().max(100).optional().describe('How the trader felt, one or two words'),
+  reason: z.string().max(1000).nullable().describe('Why the trader entered, in their words. JSON null if not mentioned, never the string "null"'),
+  emotion: z.string().max(100).nullable().describe('How the trader felt, one or two words. JSON null if not mentioned, never the string "null"'),
 });
 
 const PostSession = z.object({
