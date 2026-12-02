@@ -2,50 +2,102 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '../../lib/supabase';
+import { TrendingUp } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+
+type Mode = 'signin' | 'signup';
 
 export default function LoginPage() {
   const router = useRouter();
+  const session = useSession();
+  const [mode, setMode] = useState<Mode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [error, setError] = useState<string | null>(null);
-
-  const session = useSession();
+  const [info, setInfo] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (session) router.replace('/')
-  }, [session, router])
+    if (session) router.replace('/diary');
+  }, [session, router]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting) return;
     setError(null);
-    const { error } = mode === 'signin'
-      ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password });
-
-    if (error) {
-      setError(error.message);
-    } else {
-      router.replace('/');
+    setInfo(null);
+    setSubmitting(true);
+    try {
+      if (mode === 'signin') {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) setError(error.message);
+        return;
+      }
+      const { data, error } = await supabase.auth.signUp({ email, password });
+      if (error) setError(error.message);
+      else if (!data.session) setInfo('Мы отправили письмо со ссылкой. Подтверди почту и войди.');
+    } finally {
+      setSubmitting(false);
     }
+  }
+
+  function switchMode() {
+    setMode((m) => (m === 'signin' ? 'signup' : 'signin'));
+    setError(null);
+    setInfo(null);
   }
 
   if (session !== null) return null;
 
+  const signin = mode === 'signin';
+  const labelCls = 'flex flex-col gap-1.5 text-[13px] font-medium';
+
   return (
-    <main style={{ maxWidth: 360, margin: '40px auto'}}>
-      <h1>{mode === 'signin' ? 'Вход' : 'Регистрация'}</h1>
-      <form onSubmit={submit} style={{ display: 'grid', gap: 8 }}>
-        <input type="email" placeholder="Почта" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <input type="password" placeholder="Пароль" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
-        {error && <p style={{ color: 'crimson' }}>{error}</p>}
-        <button type="submit">{mode === 'signin' ? 'Войти' : 'Зарегистрироваться'}</button>
-      </form>
-      <button onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')} style={{ marginTop: 12 }}>
-        {mode === 'signin' ? 'Нет аккаунта? Регистрация' : 'Уже есть аккаунт? Вход'}
-      </button>
+    <main className="flex min-h-dvh items-center justify-center px-5 py-10">
+      <div className="flex w-full max-w-[380px] flex-col gap-6">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <div className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+            <TrendingUp className="size-6" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl font-semibold tracking-tight">{signin ? 'Вход' : 'Регистрация'}</h1>
+            <p className="text-sm text-muted-foreground">Торговый дневник с AI-коучем: голосом, по твоему плану</p>
+          </div>
+        </div>
+
+        <form onSubmit={submit} className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6">
+          <label className={labelCls}>
+            Почта
+            <Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="h-11" />
+          </label>
+          <label className={labelCls}>
+            Пароль
+            <Input
+              type="password"
+              autoComplete={signin ? 'current-password' : 'new-password'}
+              required
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="h-11"
+            />
+          </label>
+
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {info && <p role="status" className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">{info}</p>}
+
+          <Button type="submit" disabled={submitting} className="h-11 rounded-xl">
+            {submitting ? 'Подожди…' : signin ? 'Войти' : 'Зарегистрироваться'}
+          </Button>
+        </form>
+
+        <button type="button" onClick={switchMode} className="text-sm font-medium text-primary hover:underline">
+          {signin ? 'Нет аккаунта? Регистрация' : 'Уже есть аккаунт? Вход'}
+        </button>
+      </div>
     </main>
-  )
+  );
 }

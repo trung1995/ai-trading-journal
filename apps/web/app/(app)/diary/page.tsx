@@ -1,125 +1,128 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { DiaryEntryInput } from '@journal/shared';
-import { api } from '../../../lib/api';
+import { useCallback, useEffect, useState } from 'react';
+import { api } from '@/lib/api';
+import { onDiaryChanged } from '@/lib/diaryEvents';
+import { dayKey, formatDay, formatPoints } from '@/lib/format';
+import { DiaryEntryItem, type DiaryEntry, type TradeEntry } from '@/components/DiaryEntryItem';
+import { ManualTradeForm } from '@/components/ManualTradeForm';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
-// What GET /api/diary returns per entry (see fromRow in apps/api/src/db/diary.ts):
-// the input fields plus id, with occurredAt always set (Date serialized to an ISO string).
-type DiaryEntry = DiaryEntryInput & { id: string; occurredAt: string };
 type DiaryPage = { entries: DiaryEntry[]; nextCursor: string | null };
-
-const EMPTY = { instrument: 'DAX', direction: 'long', entry: '', stop: '', take: '', resultPoints: '', emotion: '' };
-const num = (v: string) => (v.trim() === '' ? null : Number(v));
+type DayGroup = { key: string; label: string; items: DiaryEntry[] };
 
 export default function DiaryPage() {
-  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
-  const [submitting, setSubmitting] = useState(false);
-
   const [entries, setEntries] = useState<DiaryEntry[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [showForm, setShowForm] = useState(false);
 
-  const [form, setForm] = useState(EMPTY);
-  const [errors, setErrors] = useState<string[]>([]);
+  const load = useCallback(() => {
+    api<DiaryPage>('/api/diary').then((r) => {
+      setEntries(r.entries);
+      setNextCursor(r.nextCursor);
+      setLoaded(true);
+    });
+  }, []);
 
-  const load = () => {
-    api<DiaryPage>('/api/diary')
-      .then((r) => {
-        setEntries(r.entries);
-        setNextCursor(r.nextCursor)
-      });
-  };
+  useEffect(() => {
+    load();
+    return onDiaryChanged(load);
+  }, [load]);
 
   async function loadMore() {
     if (!nextCursor || loadingMore) return;
     setLoadingMore(true);
     try {
       const r = await api<DiaryPage>(`/api/diary?cursor=${encodeURIComponent(nextCursor)}`);
-      setEntries((prev) => [...prev, ...r.entries])
+      setEntries((prev) => [...prev, ...r.entries]);
       setNextCursor(r.nextCursor);
     } finally {
       setLoadingMore(false);
     }
   }
 
-  useEffect(() => { load(); }, []);
-
-  const field = (name: keyof typeof EMPTY) => ({
-    value: form[name],
-    onChange: (e: { target: { value: string } }) => setForm((f) => ({ ...f, [name]: e.target.value })),
-  });
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (submitting) return;
-
-    const parsed = DiaryEntryInput.safeParse({
-      type: 'trade',
-      instrument: form.instrument,
-      direction: form.direction,
-      entry: num(form.entry),
-      stop: num(form.stop),
-      take: num(form.take),
-      resultPoints: num(form.resultPoints),
-      emotion: form.emotion || undefined,
-    });
-    if (!parsed.success) {
-      setErrors(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      await api('/api/diary', {
-        method: 'POST',
-        headers: { 'Idempotency-Key': idempotencyKey },
-        body: JSON.stringify(parsed.data)
-      });
-      setErrors([]);
-      setForm(EMPTY);
-      setIdempotencyKey(crypto.randomUUID())
-      load();
-    } catch {
-      setErrors(['Не удалось сохранить. Попробуйте еще раз.'])
-    } finally {
-      setSubmitting(false);
-    }
-  }
+  const stats = todayStats(entries);
 
   return (
-    <main style={{ maxWidth: 640, margin: '0 auto' }}>
-      <h1>Дневник</h1>
+    <>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <p className="text-[13px] text-muted-foreground">{formatDay(new Date())}</p>
+          <h1 className="text-[28px] font-semibold tracking-tight">Дневник</h1>
+        </div>
+        <Button variant="outline" className="h-11 rounded-xl px-[18px]" aria-expanded={showForm} onClick={() => setShowForm((v) => !v)}>
+          {showForm ? 'Скрыть форму' : 'Добавить вручную'}
+        </Button>
+      </header>
 
-      <form onSubmit={submit} style={{ display: 'grid', gap: 8, marginBottom: 24 }}>
-        <input placeholder="Инструмент" {...field('instrument')} />
-        <select {...field('direction')}>
-          <option value="long">Лонг</option>
-          <option value="short">Шорт</option>
-        </select>
-        <input placeholder="Вход" inputMode="decimal" {...field('entry')} />
-        <input placeholder="Стоп" inputMode="decimal" {...field('stop')} />
-        <input placeholder="Тейк (необязательно)" inputMode="decimal" {...field('take')} />
-        <input placeholder="Результат, пункты (необязательно)" inputMode="decimal" {...field('resultPoints')} />
-        <input placeholder="Эмоция" {...field('emotion')} />
-        {errors.length > 0 && <ul style={{ color: 'crimson' }}>{errors.map((m) => <li key={m}>{m}</li>)}</ul>}
-        <button type="submit" disabled={submitting}>Добавить сделку</button>
-      </form>
+      {showForm && <ManualTradeForm onSaved={() => { setShowForm(false); load(); }} />}
 
-      <ul>
-        {entries.map((e) => (
-          <li key={e.id}>
-            {new Date(e.occurredAt).toLocaleString('ru-RU')} · {e.type === 'trade'
-              ? `${e.instrument} ${e.direction} ${e.entry} → стоп ${e.stop} · ${e.resultPoints ?? '—'} п.`
-              : e.type}
-          </li>
-        ))}
-      </ul>
-      {nextCursor && (
-        <button type="button" onClick={loadMore} disabled={loadingMore}>
-          {loadingMore ? 'Загружаю…' : 'Показать ещё'}
-        </button>
+      <div className="grid max-w-[760px] grid-cols-1 gap-3 sm:grid-cols-3">
+        <Stat label="Сделок сегодня" value={String(stats.trades)} />
+        <Stat
+          label="Итог дня"
+          value={formatPoints(stats.points)}
+          tone={stats.points < 0 ? 'loss' : stats.points > 0 ? 'profit' : undefined}
+        />
+        <Stat label="Нарушений плана" value={String(stats.violations)} />
+      </div>
+
+      {loaded && entries.length === 0 && (
+        <p className="max-w-[760px] rounded-2xl border border-dashed border-border-strong px-[18px] py-4 text-sm text-muted-foreground">
+          Записей пока нет. Расскажи коучу о сделке — голосом или текстом.
+        </p>
       )}
-    </main>
+
+      {groupByDay(entries).map((g) => (
+        <section key={g.key} aria-label={g.label} className="flex max-w-[760px] flex-col gap-2.5">
+          <h2 className="text-[13px] font-medium text-muted-foreground">{g.label}</h2>
+          {g.items.map((e) => <DiaryEntryItem key={e.id} entry={e} />)}
+        </section>
+      ))}
+
+      {nextCursor && (
+        <Button variant="ghost" className="self-start" onClick={loadMore} disabled={loadingMore}>
+          {loadingMore ? 'Загружаю…' : 'Показать ещё'}
+        </Button>
+      )}
+    </>
   );
+}
+
+function Stat({ label, value, tone }: { label: string; value: string; tone?: 'profit' | 'loss' }) {
+  return (
+    <div className="rounded-[14px] border border-border bg-card px-4 py-3.5">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className={cn('mt-1 font-mono text-[22px] font-medium', tone === 'loss' && 'text-loss', tone === 'profit' && 'text-primary')}>
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function todayStats(entries: DiaryEntry[]) {
+  const today = dayKey(new Date());
+  const todays = entries.filter((e) => dayKey(new Date(e.occurredAt)) === today);
+  const trades = todays.filter((e): e is TradeEntry => e.type === 'trade');
+  return {
+    trades: trades.length,
+    points: trades.reduce((sum, t) => sum + (t.resultPoints ?? 0), 0),
+    violations: todays.reduce((n, e) => n + (e.type === 'post_session' ? e.violations.length : 0), 0),
+  };
+}
+
+function groupByDay(entries: DiaryEntry[]): DayGroup[] {
+  const today = dayKey(new Date());
+  const groups: DayGroup[] = [];
+  for (const e of entries) {
+    const d = new Date(e.occurredAt);
+    const key = dayKey(d);
+    const last = groups.at(-1);
+    if (last?.key === key) last.items.push(e);
+    else groups.push({ key, label: key === today ? 'Сегодня' : formatDay(d), items: [e] });
+  }
+  return groups;
 }
