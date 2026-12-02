@@ -14,6 +14,7 @@ import { Mic, SendHorizontal, Square } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { usePlan } from '@/lib/plan';
+import { notifyDiaryChanged } from '@/lib/diaryEvents';
 
 const transport = new DefaultChatTransport({
   api: `${process.env.NEXT_PUBLIC_API_URL}/api/chat`,
@@ -60,11 +61,14 @@ export function CoachPanel() {
 
   async function acceptEntry(toolCallId: string, entry: DiaryEntryInput) {
     const rawTranscript = transcriptFor(toolCallId);
+    
     await api('/api/diary', {
       method: 'POST',
       headers: { 'Idempotency-Key': toolCallId },
       body: JSON.stringify({ ...entry, rawTranscript })
     });
+    notifyDiaryChanged();
+
     switch (entry.type) {
       case 'trade': {
         const { type, occurredAt, ...saved } = entry;
