@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, afterAll } from 'vitest';
 import { UnrecoverableError } from 'bullmq';
-import { eq } from 'drizzle-orm';
+import { eq, like } from 'drizzle-orm';
 import { db } from '../db/client';
 import { EMBEDDING_DIMENSIONS, kbChunks, kbDocuments } from '../db/schema';
 import { upsertKbDocument } from '../db/kb';
@@ -27,6 +27,10 @@ async function headingsOf(documentId: string): Promise<string[]> {
 describe('processKbIndex', () => {
   beforeEach(() => {
     fakeEmbed.mockClear();
+  });
+
+  afterAll(async () => {
+    await db.delete(kbDocuments).where(like(kbDocuments.slug, 'test-%'));
   });
 
   it('stores one chunk per section and marks the document ready', async () => {
