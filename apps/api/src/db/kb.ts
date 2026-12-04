@@ -42,11 +42,11 @@ export async function markKbIndexing(id: string): Promise<void> {
     .where(eq(kbDocuments.id, id));
 }
 
-export async function markKbFailed(id: string, error: string): Promise<void> {
+export async function markKbFailed(id: string, contentHash: string, error: string): Promise<void> {
   await db
     .update(kbDocuments)
     .set({ status: 'failed', error, updatedAt: sql`now()` })
-    .where(eq(kbDocuments.id, id));
+    .where(and(eq(kbDocuments.id, id), eq(kbDocuments.contentHash, contentHash)));
 }
 
 // Swap the chunks atomically: search sees either all old chunks or all new ones.
