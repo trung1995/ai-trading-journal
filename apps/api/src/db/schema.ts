@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, numeric, integer, jsonb, index, unique, check, uniqueIndex } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, numeric, integer, jsonb, index, unique, check, uniqueIndex, vector } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { authUsers } from 'drizzle-orm/supabase';
 import { SECTION_KEYS, DIARY_TYPES } from '@journal/shared';
@@ -87,6 +87,41 @@ export const coachMessages = pgTable('coach_messages', {
   createdAt: createdAt(),
 }, (t) => [
   index('coach_messages_conversation').on(t.userId, t.conversationId, t.createdAt.desc()),
+]).enableRLS();
+
+export const KB_STATUSES = ['pending', 'indexing', 'ready', 'failed'] as const;
+export const EMBEDDING_DIMENSIONS = 1536;
+
+export const kbDocuments = pgTable('kb_documents', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  slug: text('slug').notNull(),                 // file name, e.g. 'risk-management' — stable key for upserts
+  title: text('title').notNull(),               // the '# ...' heading
+  content: text('content').notNull(),           // full markdown source
+  contentHash: text('content_hash').notNull(),  // sha256 of the current content
+  indexedHash: text('indexed_hash'),            // sha256 of the content the chunks were built from
+  status: text('status', { enum: KB_STATUSES }).notNull().default('pending'),
+  chunkCount: integer('chunk_count').notNull().default(0),
+  error: text('error'),
+  createdAt: createdAt(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex('kb_documents_slug').on(t.slug),
+  // A document can be 'ready' only if its chunks were built from the current content.
+  check('kb_documents_ready_is_indexed',  sql`${t.status} <> 'ready' OR ${t.indexedHash} IS NOT DISTINCT FROM ${t.contentHash}`),
+]).enableRLS();
+
+export const kbChunks = pgTable('kb_chunks', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  documentId: uuid('document_id').notNull().references(() => kbDocuments.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),       // order of the chunk within the document
+  heading: text('heading').notNull(),            // the '## ...' heading of the section
+  content: text('content').notNull(),            // section body without the heading (used for citations)
+  embedding: vector('embedding', { dimensions: EMBEDDING_DIMENSIONS }).notNull(),
+  embeddingModel: text('embedding_model').notNull(), // re-embed all chunks when the model changes
+}, (t) => [
+  uniqueIndex('kb_chunks_document_position').on(t.documentId, t.position),
+  // Operator class must match the query operator: vector_cosine_ops <-> `<=>`.
+  index('kb_chunks_embedding_hnsw').using('hnsw', t.embedding.op('vector_cosine_ops')),
 ]).enableRLS();
 
 export type PlanSection = typeof planSections.$inferSelect;
