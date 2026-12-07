@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, sql, cosineDistance } from 'drizzle-orm';
 import { db } from './client';
 import { kbChunks, kbDocuments } from './schema';
 
@@ -72,4 +72,30 @@ export async function replaceKbChunks(
       await tx.insert(kbChunks).values(chunks.map((c) => ({ ...c, documentId, embeddingModel: model })));
     }
   });
+}
+
+export type KbHit = {
+  chunkId: string;
+  title: string;
+  heading: string;
+  content: string;
+  similarity: number;
+};
+
+// Nearest chunks by cosine distance; uses the HNSW index (ORDER BY embedding <=> $1).
+export async function searchKb(queryEmbedding: number[], limit: number): Promise<KbHit[]> {
+  const distance = cosineDistance(kbChunks.embedding, queryEmbedding);
+  const rows = await db
+    .select({
+      chunkId: kbChunks.id,
+      title: kbDocuments.title,
+      heading: kbChunks.heading,
+      content: kbChunks.content,
+      similarity: sql<number>`1 - (${distance})`,
+    })
+    .from(kbChunks)
+    .innerJoin(kbDocuments, eq(kbChunks.documentId, kbDocuments.id))
+    .orderBy(distance) // ascending distance = most similar first
+    .limit(limit);
+  return rows.map((r) => ({ ...r, similarity: Number(r.similarity) })); // convert Decimal to number
 }
