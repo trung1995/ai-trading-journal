@@ -5,20 +5,61 @@ import { SECTION_KEYS, SECTION_LABELS, type SectionKey } from '@journal/shared';
 import { usePlan } from '@/lib/plan';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import type { PlanEvaluation, PlanSectionEvaluation } from '@journal/shared';
+import { api } from '@/lib/api';
+import { SectionEvaluation } from '@/components/SectionEvaluation';
+
+// The evaluation together with the texts it was made for: an edited section must not show stale advice.
+type EvaluationSnapshot = { result: PlanEvaluation; texts: Partial<Record<SectionKey, string>> };
 
 export default function PlanPage() {
   const { plan, loaded, savePlan } = usePlan();
   const filled = SECTION_KEYS.filter((k) => (plan[k] ?? '').trim() !== '').length;
   const percent = Math.round((filled / SECTION_KEYS.length) * 100);
 
+  const [evaluation, setEvaluation] = useState<EvaluationSnapshot | null>(null);
+  const [evaluating, setEvaluating] = useState(false);
+  const [evalError, setEvalError] = useState<string | null>(null);
+
+  async function runEvaluation() {
+    setEvaluating(true);
+    setEvalError(null);
+    try {
+      // An empty JSON object: Fastify rejects a JSON request with no body.
+      const result = await api<PlanEvaluation>('/api/plan/evaluate', { method: 'POST', body: JSON.stringify({}) });
+      setEvaluation({ result, texts: { ...plan } });
+    } catch {
+      setEvalError('Не удалось оценить план. Попробуй ещё раз через минуту.');
+    } finally {
+      setEvaluating(false);
+    }
+  }
+
+  function sectionEvaluation(key: SectionKey): PlanSectionEvaluation | undefined {
+    if (!evaluation || evaluation.texts[key] !== plan[key]) return undefined; // the section changed since
+    return evaluation.result.sections.find((s) => s.sectionKey === key);
+  }
+
   return (
     <>
-      <header className="flex flex-col gap-1">
-        <p className="text-[13px] text-muted-foreground">
-          {loaded ? `Заполнено ${filled} из ${SECTION_KEYS.length} секций` : 'Загружаю…'}
-        </p>
-        <h1 className="text-[28px] font-semibold tracking-tight">Торговый план</h1>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <p className="text-[13px] text-muted-foreground">
+            {loaded ? `Заполнено ${filled} из ${SECTION_KEYS.length} секций` : 'Загружаю…'}
+          </p>
+          <h1 className="text-[28px] font-semibold tracking-tight">Торговый план</h1>
+        </div>
+        <Button
+          variant="outline"
+          className="h-11 rounded-xl px-[18px]"
+          onClick={runEvaluation}
+          disabled={evaluating || !loaded || filled === 0}
+        >
+          {evaluating ? 'Оцениваю…' : 'Оценить план'}
+        </Button>
       </header>
+
+      {evalError && <p role="alert" className="text-sm text-destructive">{evalError}</p>}
 
       <div
         role="progressbar"
@@ -40,6 +81,7 @@ export default function PlanPage() {
               sectionKey={key}
               saved={saved}
               onSave={(text) => savePlan(key, text)}
+              evaluation={sectionEvaluation(key)}
             />
           );
         })}
@@ -52,9 +94,10 @@ type PlanSectionProps = {
   sectionKey: SectionKey;
   saved: string;
   onSave: (text: string) => Promise<void>;
+  evaluation?: PlanSectionEvaluation;
 };
 
-function PlanSection({ sectionKey, saved, onSave }: PlanSectionProps) {
+function PlanSection({ sectionKey, saved, onSave, evaluation }: PlanSectionProps) {
   const [draft, setDraft] = useState(saved);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -110,6 +153,7 @@ function PlanSection({ sectionKey, saved, onSave }: PlanSectionProps) {
           </Button>
         </div>
       )}
+      {evaluation && <SectionEvaluation evaluation={evaluation} />}
     </section>
   );
 }

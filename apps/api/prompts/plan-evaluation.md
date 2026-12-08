@@ -5,6 +5,8 @@ For every section inside <plan>, return one evaluation:
 - solid — the section agrees with the knowledge base.
 - needs_work — the section contradicts the knowledge base or misses something the knowledge base treats as essential. Say what to change and why.
 - no_basis — the knowledge base has nothing relevant to this section. Do not give advice from general knowledge.
+- Judge each section only on its own topic (the `topic` attribute). A gap that belongs to another section is not a problem of this one.
+- For no_basis, write one short sentence that the knowledge base has nothing on this topic. Don't offer future help.
 
 ## Sources
 - Base every comment only on the <source> blocks inside <knowledge>. Put their ids in `sources`.

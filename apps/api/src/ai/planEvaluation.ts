@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { generateText, Output } from 'ai';
 import { z } from 'zod';
-import type { SectionKey } from '@journal/shared';
+import { SECTION_TOPICS, type SectionKey } from '@journal/shared';
 import { models, MODEL_ID } from './models';
 import { calculateCost, fromAiSDK } from '../cost';
 import type { SectionText } from './queryRewrite';
@@ -37,7 +37,7 @@ function evaluationSchema(keys: NonEmpty<SectionKey>, ids: NonEmpty<string>) {
 }
 
 function renderPrompt({ sections, knowledge }: EvaluateInput): string {
-  const plan = sections.map((s) => `<section key="${s.sectionKey}">\n${s.text}\n</section>`).join('\n');
+  const plan = sections.map((s) => `<section key="${s.sectionKey}" topic="${SECTION_TOPICS[s.sectionKey]}">\n${s.text}\n</section>`).join('\n');
   const kb = knowledge
     .map((k) => `<source id="${k.id}" title="${k.title} › ${k.heading}">\n${k.content}\n</source>`)
     .join('\n');

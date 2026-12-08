@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { SECTION_KEYS, type SectionKey } from '@journal/shared';
 import { models, MODEL_ID } from './models';
 import { calculateCost, fromAiSDK } from '../cost';
+import{ SECTION_TOPICS } from '@journal/shared';
 
 export type SectionText = { sectionKey: SectionKey; text: string };
 export type RewriteResult = { queries: Map<SectionKey, string>; costUsd: number | null };
@@ -25,7 +26,7 @@ const SYSTEM = [
 ].join('\n');
 
 export const rewriteQueries: RewriteFn = async (sections) => {
-  const prompt = sections.map((s) => `<section key="${s.sectionKey}">\n${s.text}\n</section>`).join('\n');
+  const prompt = sections.map((s) => `<section key="${s.sectionKey}" topic="${SECTION_TOPICS[s.sectionKey]}">\n${s.text}\n</section>`).join('\n');
   const { output, usage } = await generateText({
     model: models.coach,
     output: Output.object({ schema: RewriteSchema }),
