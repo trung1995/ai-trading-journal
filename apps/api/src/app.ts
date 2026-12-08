@@ -19,12 +19,25 @@ import { downloadAudio, type DownloadAudio } from './storage';
 import { createTradeReviewQueue, TradeReviewQueue } from './queue/tradeReview';
 import { createRedis } from './queue/connection';
 import { reviewRoutes } from './routes/review';
+import { EvaluatePlanDeps } from './mentor/evaluatePlan';
+import { rewriteQueries } from './ai/queryRewrite';
+import { embedTexts } from './ai/embeddings';
+import { evaluatePlanSections } from './ai/planEvaluation';
+import { searchKb } from './db/kb';
 
 export type AppDeps = {
   jwks?: JWTVerifyGetKey;
   transcribe?: TranscribeFn;
   downloadAudio?: DownloadAudio;
   reviewQueue?: TradeReviewQueue;
+  planMentor?: EvaluatePlanDeps;
+};
+
+const defaultPlanMentor: EvaluatePlanDeps = {
+  rewrite: rewriteQueries,
+  embed: embedTexts,
+  search: searchKb,
+  evaluate: evaluatePlanSections,
 };
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -120,7 +133,7 @@ export function buildApp(deps: AppDeps = {}) {
     });
 
     scope.register(chatRoutes);
-    scope.register(planRoutes);
+    scope.register(planRoutes, { mentor: deps.planMentor ?? defaultPlanMentor });
     scope.register(diaryRoutes);
     scope.register(reviewRoutes, { reviewQueue })
     scope.register(voiceRoutes, {
