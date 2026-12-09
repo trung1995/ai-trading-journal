@@ -4,10 +4,13 @@ import { createRedis } from './queue/connection';
 import { createTradeReviewWorker } from './jobs/tradeReviewWorker';
 import { reviewTrade } from './ai/tradeReview';
 import { sql } from './db/client';
+import { createKbIndexWorker } from './jobs/kbIndexWorker';
+import { embedTexts } from './ai/embeddings';
 
 const log = pino({ level: env.NODE_ENV === 'production' ? 'info' : 'debug' });
 const connection = createRedis();
 const worker = createTradeReviewWorker(connection, { review: reviewTrade });
+const kbWorker = createKbIndexWorker(connection, { embed: embedTexts });
 
 worker.on('completed', (job, outcome) => {
   log.info({ jobId: job.id, requestId: job.data.requestId, outcome }, 'review job completed');
@@ -15,10 +18,16 @@ worker.on('completed', (job, outcome) => {
 worker.on('failed', (job, err) => {
   log.warn({ jobId: job?.id, requestId: job?.data.requestId, attemptsMade: job?.attemptsMade, err: err.message }, 'review job failed');
 });
+kbWorker.on('completed', (job, outcome) => {
+  log.info({ jobId: job.id, outcome }, 'kb index job completed');
+});
+kbWorker.on('failed', (job, err) => {
+  log.warn({ jobId: job?.id, attemptsMade: job?.attemptsMade, err: err.message }, 'kb index job failed');
+});
 
 async function shutdown(signal: string) {
   log.info({ signal }, 'worker shutting down');
-  await worker.close();
+  await Promise.all([worker.close(), kbWorker.close()]);
   await connection.quit();
   await sql.end();
   process.exit(0);
@@ -27,4 +36,4 @@ async function shutdown(signal: string) {
 process.once('SIGTERM', () => void shutdown('SIGTERM'));
 process.once('SIGINT', () => void shutdown('SIGINT'));
 
-log.info('trade-review worker started');
+log.info('worker started');
