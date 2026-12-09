@@ -6,12 +6,15 @@ import { upsertKbDocument } from '../src/db/kb';
 import { createKbIndexQueue, enqueueKbIndex } from '../src/queue/kbIndex';
 import { createRedis } from '../src/queue/connection';
 import { sql } from '../src/db/client';
+import { processKbIndex } from '../src/jobs/kbIndex';
+import { embedTexts } from '../src/ai/embeddings';
 
 const KB_DIR = path.resolve('kb'); // run from apps/api
+const INLINE = process.argv.includes('--inline'); // --inline: index right away, without the queue. Prod Redis is reachable only inside Railway.
 
 async function main(): Promise<void> {
-  const redis = createRedis();
-  const queue = createKbIndexQueue(redis);
+  const redis = INLINE ? null : createRedis();
+  const queue = redis ? createKbIndexQueue(redis) : null;
   try {
     const files = (await readdir(KB_DIR)).filter((f) => f.endsWith('.md'));
     for (const file of files) {
@@ -27,12 +30,17 @@ async function main(): Promise<void> {
         console.log(`= ${doc.slug}: unchanged, skipped`);
         continue;
       }
-      await enqueueKbIndex(queue, { documentId: doc.id, contentHash: doc.contentHash });
-      console.log(`+ ${doc.slug}: queued (${doc.status})`);
+      if (queue) {
+        await enqueueKbIndex(queue, { documentId: doc.id, contentHash: doc.contentHash });
+        console.log(`+ ${doc.slug}: queued (${doc.status})`);
+      } else {
+        const outcome = await processKbIndex({ documentId: doc.id, contentHash: doc.contentHash }, { embed: embedTexts })
+        console.log(`+ ${doc.slug}: ${JSON.stringify(outcome)}`);
+      }
     }
   } finally {
-    await queue.close();
-    await redis.quit();
+    await queue?.close();
+    await redis?.quit();
     await sql.end();
   }
 }
