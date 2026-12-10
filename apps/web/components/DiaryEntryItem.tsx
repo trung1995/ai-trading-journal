@@ -1,6 +1,7 @@
 import type { DiaryEntryInput } from '@journal/shared';
 import { formatPoints, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { TradeReviewSection } from '@/components/TradeReview';
 
 export type DiaryEntry = DiaryEntryInput & { id: string; occurredAt: string };
 export type TradeEntry = Extract<DiaryEntry, { type: 'trade' }>;
@@ -60,19 +61,22 @@ function TradeBody({ trade }: { trade: TradeEntry }) {
   if (trade.emotion) details.push(`эмоция: ${trade.emotion}`);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4">
-      <div className="flex flex-col gap-1.5">
-        <span className="text-base font-semibold">
-          {trade.instrument} · {trade.direction === 'long' ? 'лонг' : 'шорт'}
-        </span>
-        <span className="font-mono text-[13px] text-muted-foreground">{details.join(' · ')}</span>
-        {trade.reason && <p className="text-sm leading-relaxed text-muted-foreground">{trade.reason}</p>}
+    <>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-base font-semibold">
+            {trade.instrument} · {trade.direction === 'long' ? 'лонг' : 'шорт'}
+          </span>
+          <span className="font-mono text-[13px] text-muted-foreground">{details.join(' · ')}</span>
+          {trade.reason && <p className="text-sm leading-relaxed text-muted-foreground">{trade.reason}</p>}
+        </div>
+        {trade.resultPoints !== null && (
+          <span className={cn('font-mono text-lg font-medium', trade.resultPoints < 0 ? 'text-loss' : 'text-primary')}>
+            {formatPoints(trade.resultPoints)}
+          </span>
+        )}
       </div>
-      {trade.resultPoints !== null && (
-        <span className={cn('font-mono text-lg font-medium', trade.resultPoints < 0 ? 'text-loss' : 'text-primary')}>
-          {formatPoints(trade.resultPoints)}
-        </span>
-      )}
-    </div>
+      <TradeReviewSection entryId={trade.id} />
+    </>
   );
 }
