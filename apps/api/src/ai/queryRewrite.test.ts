@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SectionKey } from '@journal/shared';
-import { buildQueries, type RewriteFn, type SectionText } from './queryRewrite';
+import { buildQueries, buildTextQueries, type RewriteTextsFn, type RewriteFn, type SectionText } from './queryRewrite';
 
 // Plan sections are written in the user's language; Russian here is intentional test input.
 const SECTIONS: SectionText[] = [
@@ -33,5 +33,15 @@ describe('buildQueries', () => {
       rewritten: false,
       error: 'timeout',
     });
+  });
+});
+
+describe('buildTextQueries', () => {
+  it('falls back to the original texts when rewriting fails', async () => {
+    const rewrite: RewriteTextsFn = async () => {
+      throw new Error('Rewrite returned a different number of queries');
+    };
+    const plan = await buildTextQueries(['вошёл на пробое'], rewrite);
+    expect(plan).toMatchObject({ queries: ['вошёл на пробое'], rewritten: false });
   });
 });

@@ -2,7 +2,7 @@ import { pgTable, uuid, text, timestamp, numeric, integer, jsonb, index, unique,
 import { sql } from 'drizzle-orm';
 import { authUsers } from 'drizzle-orm/supabase';
 import { SECTION_KEYS, DIARY_TYPES } from '@journal/shared';
-import type { DiaryEntryData } from '@journal/shared';
+import type { DiaryEntryData, TradeReview } from '@journal/shared';
 import type { TradeToolInput, PreSessionToolInput, PostSessionToolInput, UpdatePlanInput, PlanSectionInput } from '@journal/shared';
 
 type ToolInput = TradeToolInput | PreSessionToolInput | PostSessionToolInput | UpdatePlanInput;
@@ -48,18 +48,19 @@ export const diaryEntries = pgTable('diary_entries', {
 
 export const REVIEW_STATUSES = ['pending', 'ready', 'failed'] as const;
 
-export type TradeReviewContent = {
+export type LegacyTradeReview = {
   verdict: 'by_plan' | 'violation' | 'unclear';
   summary: string;
   improvements: string[];
 }
+export type StoredTradeReview = TradeReview | LegacyTradeReview;
 
 export const tradeReviews = pgTable('trade_reviews', {
   id: uuid('id').primaryKey().defaultRandom(),
   entryId: uuid('entry_id').notNull().references(() => diaryEntries.id, { onDelete: 'cascade' }),
   userId: userId(),
   status: text('status', { enum: REVIEW_STATUSES }).notNull(),
-  content: jsonb('content').$type<TradeReviewContent>(),
+  content: jsonb('content').$type<StoredTradeReview>(),
   error: text('error'),
   model: text('model'),
   costUsd: numeric('cost_usd'),

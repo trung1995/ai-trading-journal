@@ -26,7 +26,7 @@ export function createTradeReviewQueue(connection: Redis, name = TRADE_REVIEW_QU
 }
 
 export async function enqueueTradeReview(queue: TradeReviewQueue, data: TradeReviewJob) {
-  const jobId = `review-${data.entryId}`;
+  const jobId = `review-v2-${data.entryId}`;
   const existing = await queue.getJob(jobId);
   if (existing && (await existing.isFailed())) {
     await existing.retry();
