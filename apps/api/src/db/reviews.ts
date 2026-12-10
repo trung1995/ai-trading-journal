@@ -1,6 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from './client';
-import { diaryEntries, tradeReviews, type TradeReviewContent } from './schema';
+import { diaryEntries, tradeReviews, type LegacyTradeReview } from './schema';
 
 export async function findOwnEntry(userId: string, entryId: string) {
   const [row] = await db
@@ -21,7 +21,7 @@ export async function getEntryForReview(userId: string, entryId: string) {
 export async function saveReviewReady(
   userId: string,
   entryId: string,
-  result: { content: TradeReviewContent; model: string; costUsd: number | null },
+  result: { content: LegacyTradeReview; model: string; costUsd: number | null },
 ) {
   const values = {
     status: 'ready' as const,

@@ -2,7 +2,7 @@ import { generateText, Output } from 'ai';
 import { z } from 'zod';
 import { models, MODEL_ID } from './models';
 import { calculateCost, fromAiSDK } from '../cost';
-import type { TradeReviewContent } from '../db/schema';
+import type { LegacyTradeReview } from '../db/schema';
 
 export const TradeReviewSchema = z.object({
   verdict: z.enum(['by_plan', 'violation', 'unclear']).describe('Соответствует ли сделка торговому плану'),
@@ -11,7 +11,7 @@ export const TradeReviewSchema = z.object({
 });
 
 export type ReviewInput = { trade: string; plan: string };
-export type ReviewResult = { content: TradeReviewContent; model: string; costUsd: number | null };
+export type ReviewResult = { content: LegacyTradeReview; model: string; costUsd: number | null };
 export type ReviewFn = (input: ReviewInput) => Promise<ReviewResult>;
 
 export const reviewTrade: ReviewFn = async ({ trade, plan }) => {
