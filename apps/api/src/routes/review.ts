@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { AppError, parseInput } from '../errors';
 import { findOwnEntry, getReview, markReviewFailed, markReviewPending } from '../db/reviews';
 import { enqueueTradeReview, type TradeReviewQueue } from '../queue/tradeReview';
+import { isCurrentReview } from '@journal/shared';
 
 const Params = z.object({ id: z.uuid() });
 
@@ -19,7 +20,9 @@ export const reviewRoutes: FastifyPluginAsync<ReviewDeps> = async (app, { review
     if (entry.type !== 'trade') throw new AppError(400, 'bad_request', 'Разбор доступен только для сделок');
 
     const existing = await getReview(request.userId, id);
-    if (existing?.status === 'ready') return { status: 'ready', content: existing.content };
+    if (existing?.status === 'ready' && isCurrentReview(existing.content)) {
+      return { status: 'ready', content: existing.content };
+    };
 
     await markReviewPending(request.userId, id);
     try {

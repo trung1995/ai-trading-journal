@@ -37,3 +37,8 @@ export const TradeReview = z.object({
   facts: TradeFacts,
 });
 export type TradeReview = z.infer<typeof TradeReview>;
+
+// Reviews stored before version 2 have a different shape and must be regenerated.
+export function isCurrentReview(content: unknown): content is TradeReview {
+  return TradeReview.safeParse(content).success;
+}

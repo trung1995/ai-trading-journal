@@ -6,10 +6,17 @@ import { reviewTrade } from './ai/tradeReview';
 import { sql } from './db/client';
 import { createKbIndexWorker } from './jobs/kbIndexWorker';
 import { embedTexts } from './ai/embeddings';
+import { rewriteTexts } from './ai/queryRewrite';
+import { searchKb } from './db/kb';
 
 const log = pino({ level: env.NODE_ENV === 'production' ? 'info' : 'debug' });
 const connection = createRedis();
-const worker = createTradeReviewWorker(connection, { review: reviewTrade });
+const worker = createTradeReviewWorker(connection, { 
+  review: reviewTrade,
+  embed: embedTexts,
+  search: searchKb,
+  rewrite: rewriteTexts, 
+});
 const kbWorker = createKbIndexWorker(connection, { embed: embedTexts });
 
 worker.on('completed', (job, outcome) => {

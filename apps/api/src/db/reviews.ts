@@ -1,10 +1,16 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { db } from './client';
-import { diaryEntries, tradeReviews, type LegacyTradeReview } from './schema';
+import { diaryEntries, tradeReviews } from './schema';
+import type { TradeReview } from '@journal/shared';
 
 export async function findOwnEntry(userId: string, entryId: string) {
   const [row] = await db
-    .select({ id: diaryEntries.id, type: diaryEntries.type })
+    .select({
+      type: diaryEntries.type,
+      instrument: diaryEntries.instrument,
+      resultPoints: diaryEntries.resultPoints,
+      data: diaryEntries.data,
+    })
     .from(diaryEntries)
     .where(and(eq(diaryEntries.id, entryId), eq(diaryEntries.userId, userId)));
   return row ?? null;
@@ -12,7 +18,12 @@ export async function findOwnEntry(userId: string, entryId: string) {
 
 export async function getEntryForReview(userId: string, entryId: string) {
   const [row] = await db
-    .select({ type: diaryEntries.type, instrument: diaryEntries.instrument, data: diaryEntries.data })
+    .select({
+      type: diaryEntries.type,
+      instrument: diaryEntries.instrument,
+      resultPoints: diaryEntries.resultPoints,
+      data: diaryEntries.data,
+    })
     .from(diaryEntries)
     .where(and(eq(diaryEntries.id, entryId), eq(diaryEntries.userId, userId)));
   return row ?? null;
@@ -21,7 +32,7 @@ export async function getEntryForReview(userId: string, entryId: string) {
 export async function saveReviewReady(
   userId: string,
   entryId: string,
-  result: { content: LegacyTradeReview; model: string; costUsd: number | null },
+  result: { content: TradeReview; model: string; costUsd: number | null },
 ) {
   const values = {
     status: 'ready' as const,
@@ -51,7 +62,7 @@ export async function markReviewPending(userId: string, entryId: string) {
     .onConflictDoUpdate({
       target: tradeReviews.entryId,
       set: { status: 'pending', error: null, updatedAt: new Date() },
-      setWhere: sql`${tradeReviews.status} = 'failed'`,
+      setWhere: sql`${tradeReviews.status} = 'failed' OR ${tradeReviews.content}->>'version' IS DISTINCT FROM '2'`,
     });
 }
 

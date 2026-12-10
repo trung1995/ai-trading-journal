@@ -17,7 +17,7 @@ export type EvaluateFn = (input: EvaluateInput) => Promise<EvaluateResult>;
 
 type NonEmpty<T> = [T, ...T[]];
 
-function nonEmpty<T>(items: T[]): NonEmpty<T> | null {
+export function nonEmpty<T>(items: T[]): NonEmpty<T> | null {
   const [first, ...rest] = items;
   return first === undefined ? null : [first, ...rest];
 }
