@@ -1,0 +1,35 @@
+import 'dotenv/config';
+import { buildTradeReview } from '../src/mentor/reviewTrade';
+import { rewriteTexts, type SectionText } from '../src/ai/queryRewrite';
+import { embedTexts } from '../src/ai/embeddings';
+import { reviewTrade } from '../src/ai/tradeReview';
+import { searchKb } from '../src/db/kb';
+import { sql } from '../src/db/client';
+import type { TradeForReview } from '../src/mentor/tradeContext';
+
+// The plan and notes are in the user's language: Russian here is intentional test input.
+const PLAN: SectionText[] = [
+  { sectionKey: 'setups', text: 'Пробой уровня: вход только после закрытия свечи M15 за уровнем' },
+  { sectionKey: 'risk', text: 'Риск до 5% на сделку' },
+  { sectionKey: 'stop_rules', text: 'После двух убытков подряд заканчиваю день' },
+];
+
+const TRADE: TradeForReview = {
+  instrument: 'DAX',
+  direction: 'long',
+  entry: 18450,
+  stop: 18420,
+  take: 18510,
+  resultPoints: -30,
+  reason: 'вошёл на пробое, не дождался закрытия свечи',
+  emotion: 'спешка, боялся упустить движение',
+};
+
+const result = await buildTradeReview(TRADE, PLAN, {
+  rewrite: rewriteTexts,
+  embed: embedTexts,
+  search: searchKb,
+  review: reviewTrade,
+});
+console.dir(result, { depth: null });
+await sql.end();
