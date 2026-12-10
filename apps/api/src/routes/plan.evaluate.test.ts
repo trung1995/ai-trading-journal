@@ -4,13 +4,14 @@ import { PlanEvaluation, type SectionKey } from '@journal/shared';
 import { buildApp } from '../app';
 import { sql } from '../db/client';
 import { upsertPlanSection } from '../db/plan';
-import type { EvaluatePlanDeps, SearchFn } from '../mentor/evaluatePlan';
+import type { EvaluatePlanDeps } from '../mentor/evaluatePlan';
 import type { RewriteFn } from '../ai/queryRewrite';
 import type { EmbedFn } from '../ai/embeddings';
 import type { EvaluateFn } from '../ai/planEvaluation';
 import type { KbHit } from '../db/kb';
 import { testJwks, tokenFor } from '../../test/auth';
 import { createUser } from '../../test/db';
+import type { SearchFn } from '../mentor/retrieve';
 
 const HIT: KbHit = {
   chunkId: randomUUID(),

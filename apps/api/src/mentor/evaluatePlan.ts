@@ -1,10 +1,9 @@
 import { SECTION_KEYS, type PlanEvaluation, type PlanSectionEvaluation, type SectionKey } from '@journal/shared';
 import { buildQueries, type RewriteFn, type SectionText } from '../ai/queryRewrite';
 import type { EmbedFn } from '../ai/embeddings';
-import type { EvaluateFn, KnowledgeSource } from '../ai/planEvaluation';
-import type { KbHit } from '../db/kb';
+import type { EvaluateFn } from '../ai/planEvaluation';
+import { retrieveKnowledge, type SearchFn } from './retrieve';
 
-export type SearchFn = (embedding: number[], limit: number) => Promise<KbHit[]>;
 export type EvaluatePlanDeps = { rewrite: RewriteFn; embed: EmbedFn; search: SearchFn; evaluate: EvaluateFn };
 
 export type EvaluatePlanResult = {
@@ -49,16 +48,7 @@ export async function evaluatePlan(
   const queryPlan = await buildQueries(filled, deps.rewrite);
 
   // 2. Top-k chunks per section; a chunk found for several sections is sent once.
-  const { embeddings, tokens } = await deps.embed(queryPlan.queries);
-  const hits = (await Promise.all(embeddings.map((e) => deps.search(e, TOP_K)))).flat();
-  const unique = new Map<string, KbHit>(hits.map((h) => [h.chunkId, h]));
-  // Short ids are easier for the model than uuids and cost fewer tokens.
-  const knowledge: KnowledgeSource[] = [...unique.values()].map((h, i) => ({
-    id: `kb-${i + 1}`,
-    title: h.title,
-    heading: h.heading,
-    content: h.content,
-  }));
+  const { knowledge, embeddingTokens } = await retrieveKnowledge(queryPlan.queries, deps);
 
   // 3. One model call for all sections.
   const { evaluations, costUsd } = await deps.evaluate({ sections: filled, knowledge });
@@ -91,6 +81,6 @@ export async function evaluatePlan(
     rewriteError: queryPlan.error,
     invalidSourceIds,
     llmCostUsd: (queryPlan.costUsd ?? 0) + (costUsd ?? 0),
-    embeddingTokens: tokens,
+    embeddingTokens: embeddingTokens,
   };
 }

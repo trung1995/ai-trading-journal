@@ -65,3 +65,40 @@ export async function buildQueries(sections: SectionText[], rewrite: RewriteFn):
     };
   }
 }
+
+const TextRewriteSchema = z.object({
+  queries: z.array(z.string().describe('Short English search query in standard trading terms')),
+});
+
+const TEXT_SYSTEM = [
+  'You turn notes from a trading journal into search queries for an English knowledge base about trading.',
+  'For each <text>, in the same order, write one short English query (5–15 words) that captures its meaning.',
+  'Translate to English and use standard trading terms such as "breakout", "FOMO", "revenge trading".',
+  'Drop filler words. Do not add facts that are not in the text.',
+].join('\n');
+
+export type RewriteTextsFn = (texts: string[]) => Promise<{ queries: string[]; costUsd: number | null }>;
+
+export const rewriteTexts: RewriteTextsFn = async (texts) => {
+  const prompt = texts.map((t, i) => `<text index="${i}">\n${t}\n</text>`).join('\n');
+  const { output, usage } = await generateText({
+    model: models.coach,
+    output: Output.object({ schema: TextRewriteSchema }),
+    system: TEXT_SYSTEM,
+    prompt,
+    maxRetries: 0,
+    abortSignal: AbortSignal.timeout(10_000),
+  });
+  if (output.queries.length !== texts.length) throw new Error('Rewrite returned a different number of queries');
+  return { queries: output.queries, costUsd: calculateCost(MODEL_ID, fromAiSDK(usage)) };
+};
+
+// Same graceful degradation as buildQueries: rewriting improves search but is not required.
+export async function buildTextQueries(texts: string[], rewrite: RewriteTextsFn): Promise<QueryPlan> {
+  try {
+    const { queries, costUsd } = await rewrite(texts);
+    return { queries, rewritten: true, costUsd };
+  } catch (err) {
+    return { queries: texts, rewritten: false, costUsd: null, error: err instanceof Error ? err.message : String(err) };
+  }
+}
