@@ -19,6 +19,7 @@ const TRADE: TradeForReview = {
 };
 const HIT: KbHit = {
   chunkId: 'chunk-1',
+  slug: 'setups',
   title: 'Setups',
   heading: 'Breakout of a level',
   content: 'Wait for the candle to close.',
