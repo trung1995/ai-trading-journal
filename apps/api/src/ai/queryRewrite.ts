@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { SECTION_KEYS, type SectionKey } from '@journal/shared';
 import { models, MODEL_ID } from './models';
 import { calculateCost, fromAiSDK } from '../cost';
-import{ SECTION_TOPICS } from '@journal/shared';
+import { SECTION_TOPICS } from '@journal/shared';
 
 export type SectionText = { sectionKey: SectionKey; text: string };
 export type RewriteResult = { queries: Map<SectionKey, string>; costUsd: number | null };
@@ -67,12 +67,17 @@ export async function buildQueries(sections: SectionText[], rewrite: RewriteFn):
 }
 
 const TextRewriteSchema = z.object({
-  queries: z.array(z.string().describe('Short English search query in standard trading terms')),
+  queries: z.array(
+    z.object({
+      index: z.number().int().describe('The index attribute of the <text>'),
+      query: z.string().describe('Short English search query in standard trading terms'),
+    }),
+  ),
 });
 
 const TEXT_SYSTEM = [
   'You turn notes from a trading journal into search queries for an English knowledge base about trading.',
-  'For each <text>, in the same order, write one short English query (5–15 words) that captures its meaning.',
+  'For each <text>, write one short English query (5–15 words) that captures its meaning, and return it with the same index.',
   'Translate to English and use standard trading terms such as "breakout", "FOMO", "revenge trading".',
   'Drop filler words. Do not add facts that are not in the text.',
 ].join('\n');
@@ -90,7 +95,10 @@ export const rewriteTexts: RewriteTextsFn = async (texts) => {
     abortSignal: AbortSignal.timeout(10_000),
   });
   if (output.queries.length !== texts.length) throw new Error('Rewrite returned a different number of queries');
-  return { queries: output.queries, costUsd: calculateCost(MODEL_ID, fromAiSDK(usage)) };
+
+  const byIndex = new Map(output.queries.map((q) => [q.index, q.query.trim()]));
+  const queries = texts.map((text, i) => byIndex.get(i) || text);
+  return { queries, costUsd: calculateCost(MODEL_ID, fromAiSDK(usage)) };
 };
 
 // Same graceful degradation as buildQueries: rewriting improves search but is not required.

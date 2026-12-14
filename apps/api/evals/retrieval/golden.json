@@ -1,0 +1,20 @@
+[
+  { "query": "сдвинул стоп дальше, надеялся на разворот", "lang": "ru", "expected": ["risk-management#Moving the stop"] },
+  { "query": "после двух минусов решил отыграться", "lang": "ru", "expected": ["psychology#Revenge trading after a loss"] },
+  { "query": "вошёл до закрытия свечи, спешил", "lang": "ru", "expected": ["psychology#Fear of missing out (FOMO)", "setups#Entry timing"] },
+  { "query": "рискую 5% депозита в каждой сделке", "lang": "ru", "expected": ["risk-management#Position size"] },
+  { "query": "сегодня потерял 6% и продолжил торговать", "lang": "ru", "expected": ["risk-management#Daily loss limit"] },
+  { "query": "не выспался, но всё равно сел торговать", "lang": "ru", "expected": ["psychology#Trading in a bad state"] },
+  { "query": "запрыгнул в движение, боялся упустить", "lang": "ru", "expected": ["psychology#Fear of missing out (FOMO)"] },
+  { "query": "цена пробила уровень и сразу вернулась назад", "lang": "ru", "expected": ["setups#False breakout"] },
+  { "query": "вошёл прямо перед новостями по ставке", "lang": "ru", "expected": ["setups#Entry timing"] },
+  { "query": "where should I put my stop loss", "lang": "en", "expected": ["risk-management#Stop-loss"] },
+  { "query": "took a loss even though I followed my plan", "lang": "en", "expected": ["psychology#Accepting losses"] },
+  { "query": "is a one to one reward to risk worth it", "lang": "en", "expected": ["risk-management#Risk-reward ratio"] },
+  { "query": "price bounced off support with a volume spike", "lang": "en", "expected": ["setups#Bounce off a level"] },
+  { "query": "what should I check before entering a trade", "lang": "en", "expected": ["setups#Pre-entry checklist"] },
+  { "query": "why write down my emotions after each trade", "lang": "en", "expected": ["psychology#Keeping a journal"] },
+  { "query": "утром выпил кофе, настроение хорошее", "lang": "ru", "expected": [] },
+  { "query": "какой брокер лучше для торговли акциями", "lang": "ru", "expected": [] },
+  { "query": "how do I pay taxes on trading profits", "lang": "en", "expected": [] }
+]

@@ -13,6 +13,15 @@ export const Violation = z.object({
 });
 export type Violation = z.infer<typeof Violation>;
 
+// The trade's day as of the moment of the trade: later trades do not count.
+export const DayFacts = z.object({
+  date: z.string(), // trader's local date, YYYY-MM-DD
+  tradeNumber: z.number().int(), // 1-based, this trade included
+  pointsBefore: z.number(), // sum of results earlier that day
+  instruments: z.number().int(), // distinct instruments that day; > 1 means points are mixed
+});
+export type DayFacts = z.infer<typeof DayFacts>;
+
 // Advice comes from the knowledge base; it never changes the verdict.
 export const Advice = z.object({
   text: z.string(),
@@ -25,6 +34,7 @@ export const TradeFacts = z.object({
   riskReward: z.number().nullable(), // null when there is no take-profit
   stopDistance: z.number(),
   warnings: z.array(z.string()),
+  day: DayFacts.optional(), // absent in reviews stored before day stats existed
 });
 export type TradeFacts = z.infer<typeof TradeFacts>;
 

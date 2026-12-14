@@ -76,6 +76,7 @@ export async function replaceKbChunks(
 
 export type KbHit = {
   chunkId: string;
+  slug: string;
   title: string;
   heading: string;
   content: string;
@@ -88,6 +89,7 @@ export async function searchKb(queryEmbedding: number[], limit: number): Promise
   const rows = await db
     .select({
       chunkId: kbChunks.id,
+      slug: kbDocuments.slug,
       title: kbDocuments.title,
       heading: kbChunks.heading,
       content: kbChunks.content,

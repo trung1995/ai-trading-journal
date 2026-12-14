@@ -15,6 +15,7 @@ import type { SearchFn } from '../mentor/retrieve';
 
 const HIT: KbHit = {
   chunkId: randomUUID(),
+  slug: 'risk-management',
   title: 'Risk management',
   heading: 'Position size',
   content: 'Risk no more than 1–2% per trade.',

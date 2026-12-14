@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeTradeFacts, tradeSearchTexts, type TradeForReview } from './tradeContext';
+import { computeDayFacts, computeTradeFacts, tradeSearchTexts, type TradeForReview } from './tradeContext';
 
 const TRADE: TradeForReview = {
   instrument: 'EURUSD',
@@ -37,5 +37,19 @@ describe('tradeSearchTexts', () => {
 
   it('falls back to a generic query when there is no reason and no emotion', () => {
     expect(tradeSearchTexts({ ...TRADE, reason: null, emotion: null })).toEqual(['short EURUSD trade']);
+  });
+});
+
+describe('computeDayFacts', () => {
+  it('pointsBefore excludes this trade', () => {
+    expect(computeDayFacts('2026-12-11', { trades: 3, totalPoints: -40, instruments: 1 }, -10)).toEqual({
+      date: '2026-12-11', tradeNumber: 3, pointsBefore: -30, instruments: 1,
+    });
+  });
+
+  it('an open trade (no result) does not change the day total', () => {
+    expect(computeDayFacts('2026-12-11', { trades: 2, totalPoints: 25, instruments: 2 }, null)).toMatchObject({
+      pointsBefore: 25,
+    });
   });
 });

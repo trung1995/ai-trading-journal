@@ -36,7 +36,10 @@ export function useTradeReview(entryId: string) {
     const path = `/api/diary/${entryId}/review`;
 
     try {
-      let res = await api<ReviewResponse>(path, { method: 'POST', body: JSON.stringify({}) });
+      let res = await api<ReviewResponse>(path, { 
+        method: 'POST', 
+        body: JSON.stringify({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+      });
       while (res.status === 'pending') {
         if (Date.now() - startedAt > TIMEOUT_MS) {
           if (active.current) setState({ kind: 'error', message: 'Разбор задерживается. Попробуй ещё раз через минуту.' });

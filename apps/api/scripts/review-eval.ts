@@ -6,13 +6,15 @@ import { reviewTrade } from '../src/ai/tradeReview';
 import { searchKb } from '../src/db/kb';
 import { sql } from '../src/db/client';
 import type { TradeForReview } from '../src/mentor/tradeContext';
+import type { DayFacts } from '@journal/shared';
+
+const DAY: DayFacts = { date: '2026-12-11', tradeNumber: 4, pointsBefore: -60, instruments: 1 };
 
 // The plan and notes are in the user's language: Russian here is intentional test input.
 const PLAN: SectionText[] = [
   { sectionKey: 'setups', text: 'Пробой уровня: вход только после закрытия свечи M15 за уровнем' },
   { sectionKey: 'risk', text: 'Риск до 5% на сделку' },
-  { sectionKey: 'stop_rules', text: 'После двух убытков подряд заканчиваю день' },
-];
+  { sectionKey: 'stop_rules', text: 'Не больше 3 сделок в день. После -50 пунктов за день заканчиваю торговлю' },];
 
 const TRADE: TradeForReview = {
   instrument: 'DAX',
@@ -30,6 +32,6 @@ const result = await buildTradeReview(TRADE, PLAN, {
   embed: embedTexts,
   search: searchKb,
   review: reviewTrade,
-});
+}, DAY);
 console.dir(result, { depth: null });
 await sql.end();

@@ -8,6 +8,7 @@ export const TradeReviewJob = z.object({
   entryId: z.uuid(),
   userId: z.uuid(),
   requestId: z.string().optional(),
+  timeZone: z.string().max(64).optional(),
 });
 export type TradeReviewJob = z.infer<typeof TradeReviewJob>;
 

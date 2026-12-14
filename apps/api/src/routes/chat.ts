@@ -16,20 +16,16 @@ import { buildCoachSystem } from '../ai/coachPrompt';
 import { coachTools } from '@journal/shared';
 import { logCoachMessages } from '../db/coachMessages';
 import { parseInput } from '../errors';
-
-function safeTimeZone(tz: string | undefined): string {
-  try {
-    if (tz) { new Intl.DateTimeFormat('en', { timeZone: tz }); return tz; }
-  } catch { }
-  return 'Europe/Kyiv';
-}
+import { statsTool } from '../ai/statsTool';
+import { safeTimeZone } from '../timeZone';
 
 export const chatRoutes: FastifyPluginAsync = async (app) => {
   app.post('/api/chat', {
     bodyLimit: 256 * 1024,
     config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
   }, async (request, reply) => {
-    const { id: conversationId, messages, screen, timeZone } = parseInput(ChatRequest, request.body);
+    const { id: conversationId, messages, screen, timeZone: requestedTimeZone } = parseInput(ChatRequest, request.body);
+    const timeZone = safeTimeZone(requestedTimeZone);
 
     const started = Date.now();
     const last = messages[messages.length - 1];
@@ -49,15 +45,15 @@ export const chatRoutes: FastifyPluginAsync = async (app) => {
     const system = buildCoachSystem({
       plan,
       screen: screen,
-      timeZone: safeTimeZone(timeZone)
+      timeZone: timeZone
     })
 
     const result = streamText({
       model: models.coach,
       system: coachSystem,
       instructions: system,
-      tools: coachTools,
-      stopWhen: stepCountIs(3),
+      tools: {...coachTools, getStats: statsTool(request.userId, timeZone)},
+      stopWhen: stepCountIs(4),
       messages: await convertToModelMessages(messages as UIMessage[]),
       maxOutputTokens: 1024,
       abortSignal: abort.signal,
