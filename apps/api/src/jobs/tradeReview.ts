@@ -5,8 +5,10 @@ import { getEntryForReview, getReview, saveReviewReady } from '../db/reviews';
 import { TradeReviewJob } from '../queue/tradeReview';
 import type { SectionText } from '../ai/queryRewrite';
 import { buildTradeReview, type ReviewTradeDeps } from '../mentor/reviewTrade';
-import type { TradeForReview } from '../mentor/tradeContext';
 import { isPermanentError } from './errors';
+import { getTradeStats, localDate } from '../db/stats';
+import { safeTimeZone } from '../timeZone';
+import { computeDayFacts, type TradeForReview } from '../mentor/tradeContext';
 
 export type TradeReviewDeps = ReviewTradeDeps;
 
@@ -38,7 +40,8 @@ function toTradeForReview(
 }
 
 export async function processTradeReview(raw: TradeReviewJob, deps: TradeReviewDeps): Promise<TradeReviewOutcome> {
-  const { entryId, userId } = TradeReviewJob.parse(raw);
+  const { entryId, userId, timeZone: requestTimeZone } = TradeReviewJob.parse(raw);
+  const timeZone = safeTimeZone(requestTimeZone);
 
   const existing = await getReview(userId, entryId);
   if (existing?.status === 'ready' && isCurrentReview(existing.content)) return { status: 'already_ready' };
@@ -52,8 +55,13 @@ export async function processTradeReview(raw: TradeReviewJob, deps: TradeReviewD
     return value === '' ? [] : [{ sectionKey: row.sectionKey, text: value }];
   });
 
+  // The day as of the trade: a review requested in the evening must not count later trades.
+  const at = entry.occurredAt;
+  const dayStats = await getTradeStats(userId, { period: 'today', timeZone, now: at, until: at });
+  const day = computeDayFacts(localDate(at, timeZone, 0), dayStats, trade.resultPoints);
+
   try {
-    const result = await buildTradeReview(trade, plan, deps);
+    const result = await buildTradeReview(trade, plan, deps, day);
     await saveReviewReady(userId, entryId, {
       content: result.review,
       model: result.model,

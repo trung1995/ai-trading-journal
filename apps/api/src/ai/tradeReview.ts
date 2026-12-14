@@ -70,10 +70,20 @@ function renderPrompt({ trade, facts, plan, knowledge }: ReviewInput): string {
     `emotion: ${trade.emotion ?? 'not given'}`,
   ].join('\n');
 
+  const day = facts.day;
+
   const factsXml = [
     `risk_reward: ${facts.riskReward === null ? 'n/a (no take-profit)' : `1:${facts.riskReward}`}`,
     `stop_distance: ${facts.stopDistance}`,
     `warnings: ${facts.warnings.length > 0 ? facts.warnings.join('; ') : 'none'}`,
+    ...(day
+      ? [
+          `day: ${day.date} (trader's local date)`,
+          `trade_number_today: ${day.tradeNumber} (this trade included)`,
+          `points_before_this_trade: ${day.pointsBefore}`,
+          `instruments_today: ${day.instruments}`,
+        ]
+      : []),
   ].join('\n');
 
   const kbXml = knowledge
@@ -98,7 +108,6 @@ export const reviewTrade: ReviewFn = async (input) => {
     output: Output.object({ schema: reviewSchema(planKeys, kbIds) }),
     system: SYSTEM,
     prompt: renderPrompt(input),
-    temperature: 0, // reviews should not flip between runs on the same trade
     maxRetries: 0,
     abortSignal: AbortSignal.timeout(45_000),
   });

@@ -17,13 +17,7 @@ import { coachTools } from '@journal/shared';
 import { logCoachMessages } from '../db/coachMessages';
 import { parseInput } from '../errors';
 import { statsTool } from '../ai/statsTool';
-
-function safeTimeZone(tz: string | undefined): string {
-  try {
-    if (tz) { new Intl.DateTimeFormat('en', { timeZone: tz }); return tz; }
-  } catch { }
-  return 'Europe/Kyiv';
-}
+import { safeTimeZone } from '../timeZone';
 
 export const chatRoutes: FastifyPluginAsync = async (app) => {
   app.post('/api/chat', {

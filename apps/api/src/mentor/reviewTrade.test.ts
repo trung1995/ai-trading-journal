@@ -6,6 +6,9 @@ import type { KbHit } from '../db/kb';
 import type { SearchFn } from './retrieve';
 import type { TradeForReview } from './tradeContext';
 import { buildTradeReview, type ReviewTradeDeps } from './reviewTrade';
+import type { DayFacts } from '@journal/shared';
+
+const DAY: DayFacts = { date: '2026-12-11', tradeNumber: 1, pointsBefore: 0, instruments: 1 };
 
 const TRADE: TradeForReview = {
   instrument: 'DAX',
@@ -44,14 +47,14 @@ describe('buildTradeReview', () => {
       summary: 'Entered too early.',
       violations: [{ planSource: 'setups', explanation: 'Entered before the close.' }],
       advice: [{ text: 'Wait for the close.', sources: ['kb-1'] }],
-    }));
+    }), DAY);
 
     expect(result.review).toMatchObject({
       version: 2,
       verdict: 'violation',
       violations: [{ sectionKey: 'setups', planQuote: PLAN[0].text }],
       advice: [{ citations: [{ title: 'Setups', heading: 'Breakout of a level', quote: HIT.content }] }],
-      facts: { riskReward: 2, stopDistance: 30, warnings: [] },
+      facts: { riskReward: 2, stopDistance: 30, warnings: [], day: DAY },
     });
   });
 
@@ -61,7 +64,7 @@ describe('buildTradeReview', () => {
       summary: 'Too much risk.',
       violations: [{ planSource: 'risk', explanation: 'Risked too much.' }],
       advice: [],
-    }));
+    }), DAY);
 
     expect(result.review.violations).toEqual([]);
     expect(result.review.verdict).toBe('unclear');
@@ -74,7 +77,7 @@ describe('buildTradeReview', () => {
       summary: 'Fine.',
       violations: [],
       advice: [{ text: 'Invented advice.', sources: ['kb-42'] }],
-    }));
+    }), DAY);
 
     expect(result.review.advice).toEqual([]);
     expect(result.invalidSourceIds).toEqual(['kb-42']);

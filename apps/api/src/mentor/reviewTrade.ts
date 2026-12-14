@@ -1,4 +1,4 @@
-import type { Advice, Citation, TradeReview, TradeVerdict, Violation } from '@journal/shared';
+import type { Advice, Citation, DayFacts, TradeFacts, TradeReview, TradeVerdict, Violation } from '@journal/shared';
 import { buildTextQueries, type RewriteTextsFn, type SectionText } from '../ai/queryRewrite';
 import type { EmbedFn } from '../ai/embeddings';
 import type { KnowledgeSource } from '../ai/planEvaluation';
@@ -21,9 +21,10 @@ export async function buildTradeReview(
   trade: TradeForReview,
   plan: SectionText[],
   deps: ReviewTradeDeps,
+  day: DayFacts,
 ): Promise<ReviewTradeResult> {
   // 1. Facts by code, knowledge by search.
-  const facts = computeTradeFacts(trade);
+  const facts: TradeFacts = {...computeTradeFacts(trade), day };
   const queryPlan = await buildTextQueries(tradeSearchTexts(trade), deps.rewrite);
   const { knowledge, embeddingTokens } = await retrieveKnowledge(queryPlan.queries, deps);
 

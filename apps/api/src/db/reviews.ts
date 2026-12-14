@@ -23,6 +23,7 @@ export async function getEntryForReview(userId: string, entryId: string) {
       instrument: diaryEntries.instrument,
       resultPoints: diaryEntries.resultPoints,
       data: diaryEntries.data,
+      occurredAt: diaryEntries.occurredAt,
     })
     .from(diaryEntries)
     .where(and(eq(diaryEntries.id, entryId), eq(diaryEntries.userId, userId)));

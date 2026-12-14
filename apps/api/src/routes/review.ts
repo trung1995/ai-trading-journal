@@ -4,8 +4,10 @@ import { AppError, parseInput } from '../errors';
 import { findOwnEntry, getReview, markReviewFailed, markReviewPending } from '../db/reviews';
 import { enqueueTradeReview, type TradeReviewQueue } from '../queue/tradeReview';
 import { isCurrentReview } from '@journal/shared';
+import { safeTimeZone } from '../timeZone';
 
 const Params = z.object({ id: z.uuid() });
+const ReviewBody = z.object({ timeZone: z.string().max(64).optional() });
 
 export type ReviewDeps = { reviewQueue: TradeReviewQueue };
 
@@ -14,6 +16,7 @@ export const reviewRoutes: FastifyPluginAsync<ReviewDeps> = async (app, { review
     config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
   }, async (request, reply) => {
     const { id } = parseInput(Params, request.params);
+    const { timeZone } = parseInput(ReviewBody, request.body);
 
     const entry = await findOwnEntry(request.userId, id);
     if (!entry) throw new AppError(404, 'not_found', 'Запись не найдена');
@@ -26,7 +29,12 @@ export const reviewRoutes: FastifyPluginAsync<ReviewDeps> = async (app, { review
 
     await markReviewPending(request.userId, id);
     try {
-      await enqueueTradeReview(reviewQueue, { entryId: id, userId: request.userId, requestId: request.id });
+      await enqueueTradeReview(reviewQueue, { 
+        entryId: id, 
+        userId: request.userId, 
+        requestId: request.id,
+        timeZone: safeTimeZone(timeZone)
+      });
     } catch (err) {
       request.log.error({ err }, 'enqueue failed');
       await markReviewFailed(id, 'Очередь недоступна');

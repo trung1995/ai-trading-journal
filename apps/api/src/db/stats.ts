@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, lte, sql, type SQL } from 'drizzle-orm';
 import { db } from './client';
 import { diaryEntries } from './schema';
 
@@ -14,6 +14,7 @@ export type TradeStats = {
   fromDate: string | null; // first day of the period (YYYY-MM-DD, trader's local date)
   trades: number;
   withResult: number; // trades with a known result; the base for wins and losses
+  instruments: number; // distinct instruments; points of different instruments don't add up
   wins: number;
   losses: number;
   totalPoints: number;
@@ -33,7 +34,7 @@ export function localDate(now: Date, timeZone: string, daysBack: number): string
 
 export async function getTradeStats(
   userId: string,
-  opts: { period: StatsPeriod; timeZone: string; now?: Date },
+  opts: { period: StatsPeriod; timeZone: string; now?: Date; until?: Date },
 ): Promise<TradeStats> {
   const days = DAYS_BACK[opts.period];
   const fromDate = days === null ? null : localDate(opts.now ?? new Date(), opts.timeZone, days);
@@ -43,6 +44,10 @@ export async function getTradeStats(
     // Local midnight of fromDate, converted to UTC: timestamps are stored in UTC.
     conditions.push(gte(diaryEntries.occurredAt, sql`(${fromDate}::timestamp AT TIME ZONE ${opts.timeZone})`));
   }
+  if (opts.until) {
+    conditions.push(lte(diaryEntries.occurredAt, opts.until));
+  }
+
   const where = and(...conditions);
 
   const rp = diaryEntries.resultPoints;
@@ -56,6 +61,7 @@ export async function getTradeStats(
       avgWin: sql<number | null>`round(avg(${rp}) filter (where ${rp} > 0), 1)::float8`,
       avgLoss: sql<number | null>`round(avg(${rp}) filter (where ${rp} < 0), 1)::float8`,
       withoutTake: sql<number>`(count(*) filter (where ${diaryEntries.data}->>'take' is null))::int`,
+      instruments: sql<number>`count(distinct ${diaryEntries.instrument})::int`,
     })
     .from(diaryEntries)
     .where(where);

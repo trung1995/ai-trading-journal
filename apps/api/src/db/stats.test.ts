@@ -65,6 +65,7 @@ describe('getTradeStats', () => {
         avgWin: 30,
         avgLoss: -10,
         withoutTake: 3,
+        instruments: 1,
       });
     });
 
@@ -107,6 +108,17 @@ describe('getTradeStats', () => {
 
       expect(s.fromDate).toBe('2026-12-06');
       expect(s.trades).toBe(3);
+    });
+
+    it('"until" gives stats as of a past moment, inclusive', async () => {
+      const before = new Date('2026-12-11T20:00:00Z'); // 22:00 Dec 11 in Kyiv: before the 23:00 trade
+      const at = new Date('2026-12-11T21:00:00Z'); // exactly the 23:00 trade
+
+      const s1 = await getTradeStats(userId, { period: 'today', timeZone: TZ, now: before, until: before });
+      const s2 = await getTradeStats(userId, { period: 'today', timeZone: TZ, now: at, until: at });
+
+      expect(s1).toMatchObject({ fromDate: '2026-12-11', trades: 0 });
+      expect(s2).toMatchObject({ fromDate: '2026-12-11', trades: 1 });
     });
   });
 
