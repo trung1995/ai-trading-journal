@@ -19,8 +19,8 @@ export const reviewRoutes: FastifyPluginAsync<ReviewDeps> = async (app, { review
     const { timeZone } = parseInput(ReviewBody, request.body);
 
     const entry = await findOwnEntry(request.userId, id);
-    if (!entry) throw new AppError(404, 'not_found', 'Запись не найдена');
-    if (entry.type !== 'trade') throw new AppError(400, 'bad_request', 'Разбор доступен только для сделок');
+    if (!entry) throw new AppError(404, 'not_found', 'Entry not found');
+    if (entry.type !== 'trade') throw new AppError(400, 'bad_request', 'Only trades can be reviewed');
 
     const existing = await getReview(request.userId, id);
     if (existing?.status === 'ready' && isCurrentReview(existing.content)) {
@@ -37,8 +37,8 @@ export const reviewRoutes: FastifyPluginAsync<ReviewDeps> = async (app, { review
       });
     } catch (err) {
       request.log.error({ err }, 'enqueue failed');
-      await markReviewFailed(id, 'Очередь недоступна');
-      throw new AppError(503, 'unavailable', 'Сервис временно недоступен. Попробуйте позже.');
+      await markReviewFailed(id, 'Queue unavailable');
+      throw new AppError(503, 'unavailable', 'Service temporarily unavailable. Please try again later.');
     }
 
     return reply.code(202).send({ status: 'pending' });
@@ -47,7 +47,7 @@ export const reviewRoutes: FastifyPluginAsync<ReviewDeps> = async (app, { review
   app.get('/api/diary/:id/review', async (request) => {
     const { id } = parseInput(Params, request.params);
     const review = await getReview(request.userId, id);
-    if (!review) throw new AppError(404, 'not_found', 'Разбор не найден');
+    if (!review) throw new AppError(404, 'not_found', 'Review not found');
     return { status: review.status, content: review.content, error: review.error };
   });
 };

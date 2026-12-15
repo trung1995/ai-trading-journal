@@ -12,6 +12,7 @@ import { MODEL_ID, models } from '../ai/models';
 import { coachSystem } from '../ai/prompt';
 import { calculateCost, fromAiSDK } from '../cost';
 import { getPlan } from '../db/plan';
+import { getSettings } from '../db/settings';
 import { buildCoachSystem } from '../ai/coachPrompt';
 import { coachTools } from '@journal/shared';
 import { logCoachMessages } from '../db/coachMessages';
@@ -41,11 +42,12 @@ export const chatRoutes: FastifyPluginAsync = async (app) => {
       if (!reply.raw.writableEnded) abort.abort();
     });
 
-    const plan = await getPlan(request.userId)
+    const [plan, settings] = await Promise.all([getPlan(request.userId), getSettings(request.userId)]);
     const system = buildCoachSystem({
       plan,
-      screen: screen,
-      timeZone: timeZone
+      screen,
+      timeZone,
+      replyLanguage: settings.coachLanguage,
     })
 
     const result = streamText({

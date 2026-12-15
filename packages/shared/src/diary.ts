@@ -48,17 +48,21 @@ export const UpdatePlanInput = z.object({
 });
 export type UpdatePlanInput = z.infer<typeof UpdatePlanInput>;
 
-export function tradeWarnings(t: { direction: 'long' | 'short'; entry: number; stop: number; take: number | null }): string[] {
-  const w: string[] = [];
-  const long = t.direction === 'long';
-  if (long ? t.stop >= t.entry : t.stop <= t.entry) {
-    w.push('Стоп не с той стороны от входа - проверь, не перепутаны ли стоп и тейк')
-  }
-  if (t.take !== null && (long ? t.take <= t.entry : t.take >= t.entry)) {
-    w.push('Тейк не с той стороны от входа')
-  }
+// Warnings are codes, not text: the web shows them in the user's language, prompts in English.
+export const TRADE_WARNINGS = ['stop_wrong_side', 'take_wrong_side'] as const;
+export type TradeWarning = (typeof TRADE_WARNINGS)[number];
 
-  return w
+// Stored reviews made before warnings were codes hold Russian sentences instead.
+export function isTradeWarning(value: string): value is TradeWarning {
+  return TRADE_WARNINGS.some((w) => w === value);
+}
+
+export function tradeWarnings(t: { direction: 'long' | 'short'; entry: number; stop: number; take: number | null }): TradeWarning[] {
+  const w: TradeWarning[] = [];
+  const long = t.direction === 'long';
+  if (long ? t.stop >= t.entry : t.stop <= t.entry) w.push('stop_wrong_side');
+  if (t.take !== null && (long ? t.take <= t.entry : t.take >= t.entry)) w.push('take_wrong_side');
+  return w;
 }
 
 export type TradeData = Omit<TradeToolInput, 'instrument' | 'resultPoints'>;

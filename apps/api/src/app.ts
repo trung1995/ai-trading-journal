@@ -19,6 +19,7 @@ import { downloadAudio, type DownloadAudio } from './storage';
 import { createTradeReviewQueue, TradeReviewQueue } from './queue/tradeReview';
 import { createRedis } from './queue/connection';
 import { reviewRoutes } from './routes/review';
+import { settingsRoutes } from './routes/settings';
 import { EvaluatePlanDeps } from './mentor/evaluatePlan';
 import { rewriteQueries } from './ai/queryRewrite';
 import { embedTexts } from './ai/embeddings';
@@ -85,14 +86,14 @@ export function buildApp(deps: AppDeps = {}) {
         status === 413 ? 'payload_too_large'
           : status === 415 ? 'unsupported_media_type'
             : 'bad_request';
-      return sendError(request, reply, status, code, 'Некорректный запрос');
+      return sendError(request, reply, status, code, 'Bad request');
     }
 
     request.log.error({ err }, 'unhandled error');
-    return sendError(request, reply, 500, 'internal', 'Что-то пошло не так. Попробуйте ещё раз.');
+    return sendError(request, reply, 500, 'internal', 'Something went wrong. Please try again.');
   });
 
-  app.setNotFoundHandler((request, reply) => sendError(request, reply, 404, 'not_found', 'Не найдено'));
+  app.setNotFoundHandler((request, reply) => sendError(request, reply, 404, 'not_found', 'Not found'));
 
   app.get('/health', async () => ({ ok: true }));
   app.get('/health/db', async () => {
@@ -114,7 +115,7 @@ export function buildApp(deps: AppDeps = {}) {
 
   app.register(cors, {
     origin: [env.WEB_ORIGIN],
-    methods: ['GET', 'POST', 'PUT'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
     exposedHeaders: ['x-request-id', 'retry-after', 'x-ratelimit-remaining'],
   });
@@ -129,13 +130,14 @@ export function buildApp(deps: AppDeps = {}) {
       hook: 'preHandler',
       keyGenerator: (request) => request.userId,
       errorResponseBuilder: (_request, context) =>
-        new AppError(429, 'rate_limited', `Слишком много запросов. Попробуйте через ${Math.ceil(context.ttl / 1000)} с.`)
+        new AppError(429, 'rate_limited', `Too many requests. Try again in ${Math.ceil(context.ttl / 1000)} s.`)
     });
 
     scope.register(chatRoutes);
     scope.register(planRoutes, { mentor: deps.planMentor ?? defaultPlanMentor });
     scope.register(diaryRoutes);
     scope.register(reviewRoutes, { reviewQueue })
+    scope.register(settingsRoutes);
     scope.register(voiceRoutes, {
       transcribe: deps.transcribe ?? transcribe,
       downloadAudio: deps.downloadAudio ?? downloadAudio,
