@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/lib/i18n';
 
 type ProposalCardProps = {
   title: string;
@@ -57,13 +58,14 @@ export function Notice({ tone, children }: { tone: 'info' | 'warning'; children:
 type ProposalActionsProps = { saving: boolean; onAccept: () => void; onReject: () => void };
 
 export function ProposalActions({ saving, onAccept, onReject }: ProposalActionsProps) {
+  const { t } = useI18n();
   return (
     <div className="grid grid-cols-2 gap-2">
       <Button variant="outline" className="h-11 rounded-xl" onClick={onReject} disabled={saving}>
-        Не сохранять
+        {t.common.discard}
       </Button>
       <Button className="h-11 rounded-xl" onClick={onAccept} disabled={saving}>
-        {saving ? 'Сохраняю…' : 'Принять'}
+        {saving ? t.common.saving : t.common.accept}
       </Button>
     </div>
   );

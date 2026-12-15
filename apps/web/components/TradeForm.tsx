@@ -1,4 +1,5 @@
-import { TradeToolInput, tradeWarnings } from '@journal/shared';
+import { TradeToolInput } from '@journal/shared';
+import type { Messages } from '@/lib/i18n/en';
 
 export type TradeForm = {
   instrument: string;
@@ -11,12 +12,13 @@ export type TradeForm = {
   emotion: string;
 };
 
+// Numeric fields and the key of their label in messages.trade.
 export const NUM_FIELDS = [
-  ['entry', 'Вход'],
-  ['stop', 'Стоп'],
-  ['take', 'Тейк'],
-  ['resultPoints', 'Результат, п.']
-] as const satisfies readonly (readonly [keyof TradeForm, string])[];
+  ['entry', 'entry'],
+  ['stop', 'stop'],
+  ['take', 'take'],
+  ['resultPoints', 'result'],
+] as const satisfies readonly (readonly [keyof TradeForm, keyof Messages['trade']])[];
 
 export function toForm(t: TradeToolInput): TradeForm {
   return {

@@ -1,19 +1,21 @@
 'use client';
 
 import { useState } from 'react';
-import { SECTION_KEYS, SECTION_LABELS, type SectionKey } from '@journal/shared';
+import { SECTION_KEYS, type SectionKey } from '@journal/shared';
 import { usePlan } from '@/lib/plan';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { PlanEvaluation, PlanSectionEvaluation } from '@journal/shared';
 import { api } from '@/lib/api';
 import { SectionEvaluation } from '@/components/SectionEvaluation';
+import { useI18n } from '@/lib/i18n';
 
 // The evaluation together with the texts it was made for: an edited section must not show stale advice.
 type EvaluationSnapshot = { result: PlanEvaluation; texts: Partial<Record<SectionKey, string>> };
 
 export default function PlanPage() {
   const { plan, loaded, savePlan } = usePlan();
+  const { t } = useI18n();
   const filled = SECTION_KEYS.filter((k) => (plan[k] ?? '').trim() !== '').length;
   const percent = Math.round((filled / SECTION_KEYS.length) * 100);
 
@@ -29,7 +31,7 @@ export default function PlanPage() {
       const result = await api<PlanEvaluation>('/api/plan/evaluate', { method: 'POST', body: JSON.stringify({}) });
       setEvaluation({ result, texts: { ...plan } });
     } catch {
-      setEvalError('Не удалось оценить план. Попробуй ещё раз через минуту.');
+      setEvalError(t.plan.evaluateFailed);
     } finally {
       setEvaluating(false);
     }
@@ -45,9 +47,9 @@ export default function PlanPage() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <p className="text-[13px] text-muted-foreground">
-            {loaded ? `Заполнено ${filled} из ${SECTION_KEYS.length} секций` : 'Загружаю…'}
+            {loaded ? t.plan.filled(filled, SECTION_KEYS.length) : t.common.loading}
           </p>
-          <h1 className="text-[28px] font-semibold tracking-tight">Торговый план</h1>
+          <h1 className="text-[28px] font-semibold tracking-tight">{t.plan.title}</h1>
         </div>
         <Button
           variant="outline"
@@ -55,7 +57,7 @@ export default function PlanPage() {
           onClick={runEvaluation}
           disabled={evaluating || !loaded || filled === 0}
         >
-          {evaluating ? 'Оцениваю…' : 'Оценить план'}
+          {evaluating ? t.plan.evaluating : t.plan.evaluate}
         </Button>
       </header>
 
@@ -63,7 +65,7 @@ export default function PlanPage() {
 
       <div
         role="progressbar"
-        aria-label="Заполненность плана"
+        aria-label={t.plan.progress}
         aria-valuenow={percent}
         aria-valuemin={0}
         aria-valuemax={100}
@@ -101,6 +103,7 @@ function PlanSection({ sectionKey, saved, onSave, evaluation }: PlanSectionProps
   const [draft, setDraft] = useState(saved);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const { t } = useI18n();
 
   const dirty = draft !== saved;
   const empty = saved.trim() === '' && !dirty;
@@ -126,10 +129,10 @@ function PlanSection({ sectionKey, saved, onSave, evaluation }: PlanSectionProps
     >
       <div className="flex items-center justify-between gap-3">
         <label htmlFor={id} className="text-[15px] font-semibold">
-          {SECTION_LABELS[sectionKey]}
+          {t.plan.sections[sectionKey]}
         </label>
         {empty && (
-          <span className="rounded-lg bg-empty px-2 py-0.5 text-xs font-medium text-empty-foreground">Пусто</span>
+          <span className="rounded-lg bg-empty px-2 py-0.5 text-xs font-medium text-empty-foreground">{t.plan.empty}</span>
         )}
       </div>
 
@@ -138,18 +141,18 @@ function PlanSection({ sectionKey, saved, onSave, evaluation }: PlanSectionProps
         rows={2}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
-        placeholder="Заполни сам или попроси коуча"
+        placeholder={t.plan.placeholder}
         className="field-sizing-content -mx-1 min-h-12 resize-none rounded-md bg-transparent px-1 text-sm leading-relaxed text-muted-foreground outline-none placeholder:text-muted-foreground/60 focus:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30"
       />
 
       {(dirty || failed) && (
         <div className="flex items-center justify-end gap-2">
-          {failed && <span role="alert" className="mr-auto text-xs text-destructive">Не сохранилось, попробуй ещё раз</span>}
+          {failed && <span role="alert" className="mr-auto text-xs text-destructive">{t.plan.notSaved}</span>}
           <Button variant="ghost" size="sm" onClick={() => setDraft(saved)} disabled={saving}>
-            Отменить
+            {t.common.cancel}
           </Button>
           <Button size="sm" onClick={save} disabled={saving}>
-            {saving ? 'Сохраняю…' : 'Сохранить'}
+            {saving ? t.common.saving : t.common.save}
           </Button>
         </div>
       )}

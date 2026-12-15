@@ -5,6 +5,7 @@ import { DiaryEntryInput } from '@journal/shared';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useI18n } from '@/lib/i18n';
 
 const EMPTY = { instrument: 'DAX', direction: 'long', entry: '', stop: '', take: '', resultPoints: '', emotion: '' };
 type FormState = typeof EMPTY;
@@ -16,6 +17,7 @@ export function ManualTradeForm({ onSaved }: { onSaved: () => void }) {
   const [form, setForm] = useState<FormState>(EMPTY);
   const [errors, setErrors] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const { t } = useI18n();
 
   const field = (name: keyof FormState) => ({
     value: form[name],
@@ -54,7 +56,7 @@ export function ManualTradeForm({ onSaved }: { onSaved: () => void }) {
       setIdempotencyKey(crypto.randomUUID());
       onSaved();
     } catch {
-      setErrors(['Не удалось сохранить. Попробуй ещё раз.']);
+      setErrors([t.common.saveFailed]);
     } finally {
       setSubmitting(false);
     }
@@ -64,19 +66,19 @@ export function ManualTradeForm({ onSaved }: { onSaved: () => void }) {
 
   return (
     <form onSubmit={submit} className="grid max-w-[760px] grid-cols-2 gap-3 rounded-2xl border border-border bg-card p-[18px] sm:grid-cols-4">
-      <label className={labelCls}>Инструмент<Input {...field('instrument')} /></label>
+      <label className={labelCls}>{t.trade.instrument}<Input {...field('instrument')} /></label>
       <label className={labelCls}>
-        Направление
+        {t.trade.direction}
         <select {...field('direction')} className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm text-foreground">
-          <option value="long">Лонг</option>
-          <option value="short">Шорт</option>
+          <option value="long">{t.trade.long}</option>
+          <option value="short">{t.trade.short}</option>
         </select>
       </label>
-      <label className={labelCls}>Вход<Input inputMode="decimal" {...field('entry')} /></label>
-      <label className={labelCls}>Стоп<Input inputMode="decimal" {...field('stop')} /></label>
-      <label className={labelCls}>Тейк<Input inputMode="decimal" placeholder="необязательно" className="placeholder:text-muted-foreground/60" {...field('take')} /></label>
-      <label className={labelCls}>Результат, п.<Input inputMode="decimal" placeholder="необязательно" className="placeholder:text-muted-foreground/60" {...field('resultPoints')} /></label>
-      <label className={`${labelCls} col-span-2`}>Эмоция<Input placeholder="одно-два слова" className="placeholder:text-muted-foreground/60" {...field('emotion')} /></label>
+      <label className={labelCls}>{t.trade.entry}<Input inputMode="decimal" {...field('entry')} /></label>
+      <label className={labelCls}>{t.trade.stop}<Input inputMode="decimal" {...field('stop')} /></label>
+      <label className={labelCls}>{t.trade.take}<Input inputMode="decimal" placeholder={t.common.optional} className="placeholder:text-muted-foreground/60" {...field('take')} /></label>
+      <label className={labelCls}>{t.trade.result}<Input inputMode="decimal" placeholder={t.common.optional} className="placeholder:text-muted-foreground/60" {...field('resultPoints')} /></label>
+      <label className={`${labelCls} col-span-2`}>{t.trade.emotion}<Input placeholder={t.trade.emotionHint} className="placeholder:text-muted-foreground/60" {...field('emotion')} /></label>
 
       {errors.length > 0 && (
         <ul role="alert" className="col-span-full text-sm text-destructive">
@@ -84,7 +86,7 @@ export function ManualTradeForm({ onSaved }: { onSaved: () => void }) {
         </ul>
       )}
       <Button type="submit" disabled={submitting} className="col-span-full justify-self-start">
-        {submitting ? 'Сохраняю…' : 'Добавить сделку'}
+        {submitting ? t.common.saving : t.diary.addTrade}
       </Button>
     </form>
   );

@@ -8,21 +8,24 @@ const TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
 
 export type Recording = { blob: Blob; mineType: string; durationMS: number };
 
+// Codes, not text: the coach panel shows them in the user's language.
+export type RecorderError = 'unsupported' | 'permission' | 'too_short';
+
 export function useRecorder(onRecorded: (r: Recording) => void) {
   const [recording, setRecording] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<RecorderError | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
 
   async function start() {
     setError(null);
     const mimeType = TYPES.find(t => MediaRecorder.isTypeSupported(t));
-    if (!mimeType) return setError('Этот браузер не умеет записывать звук');
+    if (!mimeType) return setError('unsupported');
 
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({audio: true});
     } catch {
-      return setError('Разреши доступ к микрофону в настройках браузера');
+      return setError('permission');
     }
 
     const recorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32_000 });
@@ -39,7 +42,7 @@ export function useRecorder(onRecorded: (r: Recording) => void) {
       setRecording(false);
 
       const durationMS = Date.now() - startedAt;
-      if (durationMS < MIN_MS) return setError('Слишком короткая запись');
+      if (durationMS < MIN_MS) return setError('too_short');
       onRecorded({ blob: new Blob(chunks, { type: recorder.mimeType }), mineType: recorder.mimeType, durationMS });
     }
 
