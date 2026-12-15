@@ -1,7 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { generateText, Output } from 'ai';
 import { z } from 'zod';
-import { SECTION_KEYS, SECTION_TOPICS, TRADE_VERDICTS, type SectionKey, type TradeFacts, type TradeVerdict } from '@journal/shared';
+import {
+  SECTION_KEYS, SECTION_TOPICS, TRADE_VERDICTS, isTradeWarning,
+  type SectionKey, type TradeFacts, type TradeVerdict, type TradeWarning,
+} from '@journal/shared';
 import { models, MODEL_ID } from './models';
 import { calculateCost, fromAiSDK } from '../cost';
 import { nonEmpty, type KnowledgeSource } from './planEvaluation';
@@ -53,6 +56,14 @@ function reviewSchema(planKeys: Keys, kbIds: Ids | null) {
   });
 }
 
+const WARNING_TEXT: Record<TradeWarning, string> = {
+  stop_wrong_side: 'the stop is on the wrong side of the entry: stop and take-profit may be swapped',
+  take_wrong_side: 'the take-profit is on the wrong side of the entry',
+};
+
+// Old stored facts may hold free text instead of a code: pass it through as is.
+const warningText = (w: string): string => (isTradeWarning(w) ? WARNING_TEXT[w] : w);
+
 function renderPrompt({ trade, facts, plan, knowledge }: ReviewInput): string {
   const planXml =
     plan.length === 0
@@ -75,7 +86,7 @@ function renderPrompt({ trade, facts, plan, knowledge }: ReviewInput): string {
   const factsXml = [
     `risk_reward: ${facts.riskReward === null ? 'n/a (no take-profit)' : `1:${facts.riskReward}`}`,
     `stop_distance: ${facts.stopDistance}`,
-    `warnings: ${facts.warnings.length > 0 ? facts.warnings.join('; ') : 'none'}`,
+    `warnings: ${facts.warnings.length > 0 ? facts.warnings.map(warningText).join('; ') : 'none'}`,
     ...(day
       ? [
           `day: ${day.date} (trader's local date)`,

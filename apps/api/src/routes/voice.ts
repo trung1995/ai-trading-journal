@@ -4,6 +4,7 @@ import { storageAs } from '../storage';
 import { transcribe, TranscribeFn } from '../ai/transcribe';
 import { DownloadAudio } from '../storage';
 import { AppError, parseInput } from '../errors';
+import { getSettings } from '../db/settings';
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const Body = z.object({
@@ -19,15 +20,19 @@ export const voiceRoutes: FastifyPluginAsync<VoiceDeps> = async (app, { transcri
     const { path } = parseInput(Body, request.body);
 
     if (!path.startsWith(`${request.userId}/`)) {
-      throw new AppError(404, 'not_found', 'Запись не найдена');
+      throw new AppError(404, 'not_found', 'Recording not found');
     }
 
     const audio = await downloadAudio(request.headers.authorization!, path);
-    if (!audio) throw new AppError(404, 'not_found', 'Запись не найдена')
+    if (!audio) throw new AppError(404, 'not_found', 'Recording not found')
+
+    // A set coach language is the trader's spoken language; 'auto' lets the model detect it.
+    const { coachLanguage } = await getSettings(request.userId);
+    const language = coachLanguage === 'auto' ? undefined : coachLanguage;
 
     const started = Date.now();
     try {
-      const result = await transcribe(audio, path.split('/')[1]);
+      const result = await transcribe(audio, path.split('/')[1], { language });
       request.log.info(
         {
           userId: request.userId,
@@ -41,7 +46,7 @@ export const voiceRoutes: FastifyPluginAsync<VoiceDeps> = async (app, { transcri
       return { text: result.text };
     } catch (err) {
       request.log.error({ err }, 'transcription failed');
-      throw new AppError(502, 'upstream_failed', 'Сервис распознавания недоступен. Попробуйте еще раз.');
+      throw new AppError(502, 'upstream_failed', 'Transcription service unavailable. Please try again.');
     }
   })
 }

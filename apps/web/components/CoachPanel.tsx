@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { usePlan } from '@/lib/plan';
 import { notifyDiaryChanged } from '@/lib/diaryEvents';
+import { useI18n } from '@/lib/i18n';
 
 const transport = new DefaultChatTransport({
   api: `${process.env.NEXT_PUBLIC_API_URL}/api/chat`,
@@ -34,21 +35,22 @@ export function CoachPanel() {
   });
   const [input, setInput] = useState('');
   const busy = status === 'submitted' || status === 'streaming';
+  const { t } = useI18n();
 
   const [voiceStatus, setVoiceStatus] = useState('');
   const recorder = useRecorder(async (rec) => {
     try {
-      setVoiceStatus('Загружаю…');
+      setVoiceStatus(t.coach.uploading);
       const path = await uploadVoice(rec);
-      setVoiceStatus('Распознаю…');
+      setVoiceStatus(t.coach.transcribing);
       const { text } = await api<{ text: string }>('/api/transcribe', {
         method: 'POST',
         body: JSON.stringify({ path }),
       });
       setVoiceStatus('');
       sendMessage({ text, metadata: { source: 'voice' } });
-    } catch (e) {
-      setVoiceStatus('Не удалось распознать запись. Попробуй ещё раз.' + e);
+    } catch {
+      setVoiceStatus(t.coach.transcribeFailed);
     }
   });
 
@@ -131,7 +133,7 @@ export function CoachPanel() {
 
   return (
     <aside
-      aria-label="AI-коуч"
+      aria-label={t.coach.label}
       className="flex flex-col border-t border-border bg-card md:col-span-2 xl:sticky xl:top-0 xl:col-span-1 xl:h-dvh xl:border-l xl:border-t-0"
     >
       <header className="flex items-center gap-2.5 border-b border-border px-5 pb-4 pt-6">
@@ -139,15 +141,15 @@ export function CoachPanel() {
           AI
         </div>
         <div className="flex flex-col">
-          <span className="text-[15px] font-semibold">Коуч</span>
-          <span className="text-xs text-muted-foreground">Записывает сделки и помогает с планом</span>
+          <span className="text-[15px] font-semibold">{t.coach.title}</span>
+          <span className="text-xs text-muted-foreground">{t.coach.subtitle}</span>
         </div>
       </header>
 
       <div className="flex min-h-64 flex-1 flex-col gap-3 overflow-y-auto p-5">
         {messages.length === 0 && (
           <p className="max-w-[320px] self-start rounded-2xl rounded-bl-sm bg-muted px-3.5 py-3 text-sm leading-relaxed">
-            Расскажи о сделке или спроси про план — голосом или текстом.
+            {t.coach.greeting}
           </p>
         )}
 
@@ -167,7 +169,7 @@ export function CoachPanel() {
                       )}
                     >
                       {m.role === 'user' && m.metadata?.source === 'voice' && (
-                        <Mic className="mr-1 inline size-3.5" aria-label="Голосом" />
+                        <Mic className="mr-1 inline size-3.5" aria-label={t.coach.byVoice} />
                       )}
                       {p.text}
                     </p>
@@ -177,9 +179,9 @@ export function CoachPanel() {
                 case 'tool-add_post_session':
                 case 'tool-update_plan':
                   if (p.state === 'input-streaming')
-                    return <p key={i} className="text-xs text-muted-foreground">Коуч готовит запись…</p>;
+                    return <p key={i} className="text-xs text-muted-foreground">{t.coach.preparing}</p>;
                   if (p.state !== 'input-available')
-                    return <p key={i} className="text-xs text-muted-foreground">✓ Обработано</p>;
+                    return <p key={i} className="text-xs text-muted-foreground">{t.coach.handled}</p>;
                   return <div key={i} className="w-full">{renderCard(p)}</div>;
                 default:
                   return null;
@@ -188,8 +190,8 @@ export function CoachPanel() {
           </div>
         ))}
 
-        {error && <p role="alert" className="text-sm text-destructive">Не удалось получить ответ. Попробуй ещё раз.</p>}
-        {recorder.error && <p role="alert" className="text-sm text-destructive">{recorder.error}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{t.coach.replyFailed}</p>}
+        {recorder.error && <p role="alert" className="text-sm text-destructive">{t.coach.recorder[recorder.error]}</p>}
         {voiceStatus && <p className="text-xs text-muted-foreground">{voiceStatus}</p>}
         <div ref={endRef} />
       </div>
@@ -203,21 +205,21 @@ export function CoachPanel() {
           setInput('');
         }}
       >
-        <label htmlFor="coach-input" className="sr-only">Сообщение коучу</label>
+        <label htmlFor="coach-input" className="sr-only">{t.coach.inputLabel}</label>
         <Input
           id="coach-input"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={pendingCard ? 'Сначала прими или отмени карточку' : 'Спроси коуча или надиктуй запись'}
+          placeholder={pendingCard ? t.coach.placeholderPending : t.coach.placeholder}
           disabled={busy || pendingCard}
           className="h-11 bg-muted"
         />
         {busy ? (
-          <Button type="button" variant="outline" size="icon" className="size-11" onClick={stop} aria-label="Остановить ответ">
+          <Button type="button" variant="outline" size="icon" className="size-11" onClick={stop} aria-label={t.coach.stopReply}>
             <Square />
           </Button>
         ) : input.trim() ? (
-          <Button type="submit" size="icon" className="size-11" aria-label="Отправить">
+          <Button type="submit" size="icon" className="size-11" aria-label={t.coach.send}>
             <SendHorizontal />
           </Button>
         ) : (
@@ -227,7 +229,7 @@ export function CoachPanel() {
             className={cn('size-11 rounded-full', recorder.recording && 'bg-loss hover:bg-loss/90')}
             onClick={recorder.recording ? recorder.stop : recorder.start}
             disabled={!recorder.recording && pendingCard}
-            aria-label={recorder.recording ? 'Остановить запись' : 'Надиктовать голосом'}
+            aria-label={recorder.recording ? t.coach.stopRecording : t.coach.dictate}
           >
             {recorder.recording ? <Square /> : <Mic />}
           </Button>

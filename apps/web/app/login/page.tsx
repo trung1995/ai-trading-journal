@@ -7,12 +7,14 @@ import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useI18n } from '@/lib/i18n';
 
 type Mode = 'signin' | 'signup';
 
 export default function LoginPage() {
   const router = useRouter();
   const session = useSession();
+  const { t } = useI18n();
   const [mode, setMode] = useState<Mode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,7 +40,7 @@ export default function LoginPage() {
       }
       const { data, error } = await supabase.auth.signUp({ email, password });
       if (error) setError(error.message);
-      else if (!data.session) setInfo('Мы отправили письмо со ссылкой. Подтверди почту и войди.');
+      else if (!data.session) setInfo(t.auth.checkEmail);
     } finally {
       setSubmitting(false);
     }
@@ -63,18 +65,18 @@ export default function LoginPage() {
             <TrendingUp className="size-6" />
           </div>
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight">{signin ? 'Вход' : 'Регистрация'}</h1>
-            <p className="text-sm text-muted-foreground">Торговый дневник с AI-коучем: голосом, по твоему плану</p>
+            <h1 className="text-2xl font-semibold tracking-tight">{signin ? t.auth.signInTitle : t.auth.signUpTitle}</h1>
+            <p className="text-sm text-muted-foreground">{t.app.tagline}</p>
           </div>
         </div>
 
         <form onSubmit={submit} className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6">
           <label className={labelCls}>
-            Почта
+            {t.auth.email}
             <Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="h-11" />
           </label>
           <label className={labelCls}>
-            Пароль
+            {t.auth.password}
             <Input
               type="password"
               autoComplete={signin ? 'current-password' : 'new-password'}
@@ -90,12 +92,12 @@ export default function LoginPage() {
           {info && <p role="status" className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">{info}</p>}
 
           <Button type="submit" disabled={submitting} className="h-11 rounded-xl">
-            {submitting ? 'Подожди…' : signin ? 'Войти' : 'Зарегистрироваться'}
+            {submitting ? t.auth.wait : signin ? t.auth.signIn : t.auth.signUp}
           </Button>
         </form>
 
         <button type="button" onClick={switchMode} className="text-sm font-medium text-primary hover:underline">
-          {signin ? 'Нет аккаунта? Регистрация' : 'Уже есть аккаунт? Вход'}
+          {signin ? t.auth.toSignUp : t.auth.toSignIn}
         </button>
       </div>
     </main>

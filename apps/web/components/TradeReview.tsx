@@ -1,38 +1,40 @@
 'use client';
 
-import { SECTION_LABELS, type TradeReview, type TradeVerdict } from '@journal/shared';
+import { isTradeWarning, type TradeReview, type TradeVerdict } from '@journal/shared';
 import { useTradeReview } from '@/lib/useTradeReview';
 import { Citations } from '@/components/Citations';
+import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
-const VERDICTS: Record<TradeVerdict, { label: string; className: string }> = {
-  by_plan: { label: 'По плану', className: 'bg-accent text-accent-foreground' },
-  violation: { label: 'Нарушение плана', className: 'bg-warning text-warning-foreground' },
-  unclear: { label: 'В плане нет правил для оценки', className: 'bg-muted text-muted-foreground' },
+const VERDICT_STYLE: Record<TradeVerdict, string> = {
+  by_plan: 'bg-accent text-accent-foreground',
+  violation: 'bg-warning text-warning-foreground',
+  unclear: 'bg-muted text-muted-foreground',
 };
 
 export function TradeReviewSection({ entryId }: { entryId: string }) {
   const { state, run } = useTradeReview(entryId);
+  const { t } = useI18n();
 
   switch (state.kind) {
     case 'idle':
       return (
         <button type="button" onClick={run} className="self-start py-2 text-sm font-medium text-primary hover:underline">
-          Разобрать сделку →
+          {t.review.run}
         </button>
       );
     case 'loading':
       return (
         <p role="status" className="py-2 text-sm text-muted-foreground">
-          Ментор разбирает сделку…
+          {t.review.loading}
         </p>
       );
     case 'error':
       return (
         <div role="alert" className="flex items-center gap-3 py-2 text-sm">
-          <span className="text-destructive">{state.message}</span>
+          <span className="text-destructive">{t.review.errors[state.error]}</span>
           <button type="button" onClick={run} className="font-medium text-primary hover:underline">
-            Повторить
+            {t.common.retry}
           </button>
         </div>
       );
@@ -42,16 +44,18 @@ export function TradeReviewSection({ entryId }: { entryId: string }) {
 }
 
 function TradeReviewCard({ review }: { review: TradeReview }) {
-  const verdict = VERDICTS[review.verdict];
+  const { t, fmt } = useI18n();
   const { riskReward, stopDistance, warnings } = review.facts;
 
   return (
-    <section aria-label="Разбор сделки" className="flex flex-col gap-3 border-t border-border pt-3">
+    <section aria-label={t.review.label} className="flex flex-col gap-3 border-t border-border pt-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-muted-foreground">Ментор</span>
-        <span className={cn('rounded-lg px-2 py-0.5 text-xs font-medium', verdict.className)}>{verdict.label}</span>
+        <span className="text-xs font-medium text-muted-foreground">{t.review.mentor}</span>
+        <span className={cn('rounded-lg px-2 py-0.5 text-xs font-medium', VERDICT_STYLE[review.verdict])}>
+          {t.review.verdicts[review.verdict]}
+        </span>
         <span className="font-mono text-xs text-muted-foreground">
-          R:R {riskReward === null ? '—' : `1:${riskReward}`} · стоп {stopDistance}
+          {t.review.facts(riskReward === null ? '—' : `1:${fmt.number(riskReward)}`, fmt.number(stopDistance))}
         </span>
       </div>
 
@@ -59,18 +63,19 @@ function TradeReviewCard({ review }: { review: TradeReview }) {
 
       {warnings.map((w) => (
         <p key={w} className="rounded-xl bg-warning px-3 py-2 text-[13px] text-warning-foreground">
-          {w}
+          {/* Reviews stored before warnings became codes keep their original text. */}
+          {isTradeWarning(w) ? t.warnings[w] : w}
         </p>
       ))}
 
       {review.violations.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="text-xs font-medium text-muted-foreground">Нарушения</h3>
+          <h3 className="text-xs font-medium text-muted-foreground">{t.review.violations}</h3>
           {review.violations.map((v) => (
             <div key={`${v.sectionKey}/${v.explanation}`} className="flex flex-col gap-1.5 rounded-xl bg-warning/40 px-3 py-2.5">
               <p className="text-sm leading-relaxed">{v.explanation}</p>
               <blockquote className="text-[13px] text-muted-foreground">
-                Твой план · {SECTION_LABELS[v.sectionKey]}: «{v.planQuote}»
+                {t.review.yourPlan(t.plan.sections[v.sectionKey])}: {t.common.quote(v.planQuote)}
               </blockquote>
             </div>
           ))}
@@ -79,7 +84,7 @@ function TradeReviewCard({ review }: { review: TradeReview }) {
 
       {review.advice.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="text-xs font-medium text-muted-foreground">Что улучшить</h3>
+          <h3 className="text-xs font-medium text-muted-foreground">{t.review.improve}</h3>
           {review.advice.map((a) => (
             <div key={a.text} className="flex flex-col gap-1.5">
               <p className="text-sm leading-relaxed">{a.text}</p>

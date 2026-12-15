@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { onDiaryChanged } from '@/lib/diaryEvents';
-import { dayKey, formatDay, formatPoints } from '@/lib/format';
+import { dayKey } from '@/lib/format';
+import { useI18n } from '@/lib/i18n';
 import { DiaryEntryItem, type DiaryEntry, type TradeEntry } from '@/components/DiaryEntryItem';
 import { ManualTradeForm } from '@/components/ManualTradeForm';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,7 @@ export default function DiaryPage() {
   const [loaded, setLoaded] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const { t, fmt } = useI18n();
 
   const load = useCallback(() => {
     api<DiaryPage>('/api/diary').then((r) => {
@@ -50,33 +52,33 @@ export default function DiaryPage() {
     <>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <p className="text-[13px] text-muted-foreground">{formatDay(new Date())}</p>
-          <h1 className="text-[28px] font-semibold tracking-tight">Дневник</h1>
+          <p className="text-[13px] text-muted-foreground">{fmt.day(new Date())}</p>
+          <h1 className="text-[28px] font-semibold tracking-tight">{t.diary.title}</h1>
         </div>
         <Button variant="outline" className="h-11 rounded-xl px-[18px]" aria-expanded={showForm} onClick={() => setShowForm((v) => !v)}>
-          {showForm ? 'Скрыть форму' : 'Добавить вручную'}
+          {showForm ? t.diary.hideForm : t.diary.addManually}
         </Button>
       </header>
 
       {showForm && <ManualTradeForm onSaved={() => { setShowForm(false); load(); }} />}
 
       <div className="grid max-w-[760px] grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat label="Сделок сегодня" value={String(stats.trades)} />
+        <Stat label={t.diary.tradesToday} value={String(stats.trades)} />
         <Stat
-          label="Итог дня"
-          value={formatPoints(stats.points)}
+          label={t.diary.dayResult}
+          value={fmt.points(stats.points)}
           tone={stats.points < 0 ? 'loss' : stats.points > 0 ? 'profit' : undefined}
         />
-        <Stat label="Нарушений плана" value={String(stats.violations)} />
+        <Stat label={t.diary.violations} value={String(stats.violations)} />
       </div>
 
       {loaded && entries.length === 0 && (
         <p className="max-w-[760px] rounded-2xl border border-dashed border-border-strong px-[18px] py-4 text-sm text-muted-foreground">
-          Записей пока нет. Расскажи коучу о сделке — голосом или текстом.
+          {t.diary.empty}
         </p>
       )}
 
-      {groupByDay(entries).map((g) => (
+      {groupByDay(entries, t.diary.today, fmt.day).map((g) => (
         <section key={g.key} aria-label={g.label} className="flex max-w-[760px] flex-col gap-2.5">
           <h2 className="text-[13px] font-medium text-muted-foreground">{g.label}</h2>
           {g.items.map((e) => <DiaryEntryItem key={e.id} entry={e} />)}
@@ -85,7 +87,7 @@ export default function DiaryPage() {
 
       {nextCursor && (
         <Button variant="ghost" className="self-start" onClick={loadMore} disabled={loadingMore}>
-          {loadingMore ? 'Загружаю…' : 'Показать ещё'}
+          {loadingMore ? t.common.loading : t.diary.showMore}
         </Button>
       )}
     </>
@@ -114,7 +116,7 @@ function todayStats(entries: DiaryEntry[]) {
   };
 }
 
-function groupByDay(entries: DiaryEntry[]): DayGroup[] {
+function groupByDay(entries: DiaryEntry[], todayLabel: string, formatDay: (d: Date) => string): DayGroup[] {
   const today = dayKey(new Date());
   const groups: DayGroup[] = [];
   for (const e of entries) {
@@ -122,7 +124,7 @@ function groupByDay(entries: DiaryEntry[]): DayGroup[] {
     const key = dayKey(d);
     const last = groups.at(-1);
     if (last?.key === key) last.items.push(e);
-    else groups.push({ key, label: key === today ? 'Сегодня' : formatDay(d), items: [e] });
+    else groups.push({ key, label: key === today ? todayLabel : formatDay(d), items: [e] });
   }
   return groups;
 }

@@ -16,7 +16,7 @@ export function makeRequireUser(jwks: JWTVerifyGetKey) {
   return async function requireUser(request: FastifyRequest) {
     const header = request.headers.authorization;
     const token = header?.startsWith('Bearer ') ? header.slice(7) : null;
-    if (!token) throw new AppError(401, 'unauthorized', 'Требуется вход');
+    if (!token) throw new AppError(401, 'unauthorized', 'Sign-in required');
 
     try {
       const { payload } = await jwtVerify(token, jwks, { issuer, audience: 'authenticated' });
@@ -26,11 +26,11 @@ export function makeRequireUser(jwks: JWTVerifyGetKey) {
 
       if (code === 'ERR_JWKS_TIMEOUT') {
         request.log.error({ error }, 'jwks unavailable');
-        throw new AppError(503, 'unavailable', 'Сервис временно недоступен');
+        throw new AppError(503, 'unavailable', 'Service temporarily unavailable');
       }
 
       request.log.debug({ reason: code ?? (error as Error).name }, 'auth failed');
-      throw new AppError(401, 'unauthorized', 'Требуется вход');
+      throw new AppError(401, 'unauthorized', 'Sign-in required');
     }
   }
 }

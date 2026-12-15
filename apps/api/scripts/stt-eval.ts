@@ -20,7 +20,7 @@ for (const model of MODELS) {
 
   for (const c of cases) {
     const audio = new Blob([await readFile(new URL(`audio/${c.file}`, dir))]);
-    const { text } = await transcribe(audio, c.file, model);
+    const { text } = await transcribe(audio, c.file, { model, language: 'ru' }); // the eval recordings are in Russian
 
     const got = numbersIn(text);
     const missingNumbers = c.numbers.filter((n) => !got.includes(n));

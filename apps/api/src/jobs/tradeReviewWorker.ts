@@ -30,7 +30,7 @@ export function createTradeReviewWorker(connection: Redis, deps: TradeReviewDeps
   worker.on('failed', async (job, err) => {
     if (!job) return;
     const final = err instanceof UnrecoverableError || job.attemptsMade >= (job.opts.attempts ?? 1);
-    if (final) await markReviewFailed(job.data.entryId, 'Не удалось сделать разбор');
+    if (final) await markReviewFailed(job.data.entryId, 'Review failed');
   });
 
   return worker;

@@ -7,11 +7,14 @@ import { api, ApiError } from '@/lib/api';
 // `content` stays unknown until isCurrentReview checks it: old reviews have another shape.
 type ReviewResponse = { status: 'pending' | 'ready' | 'failed'; content?: unknown; error?: string | null };
 
+// Codes, not text: the card shows them in the user's language.
+export type ReviewError = 'timeout' | 'failed' | 'legacy' | 'rate_limited';
+
 export type ReviewState =
   | { kind: 'idle' }
   | { kind: 'loading' }
   | { kind: 'ready'; review: TradeReview }
-  | { kind: 'error'; message: string };
+  | { kind: 'error'; error: ReviewError };
 
 const POLL_MS = 2_000;
 const TIMEOUT_MS = 60_000;
@@ -42,7 +45,7 @@ export function useTradeReview(entryId: string) {
       });
       while (res.status === 'pending') {
         if (Date.now() - startedAt > TIMEOUT_MS) {
-          if (active.current) setState({ kind: 'error', message: 'Разбор задерживается. Попробуй ещё раз через минуту.' });
+          if (active.current) setState({ kind: 'error', error: 'timeout' });
           return;
         }
         await sleep(POLL_MS);
@@ -52,19 +55,16 @@ export function useTradeReview(entryId: string) {
       if (!active.current) return;
 
       if (res.status === 'failed') {
-        setState({ kind: 'error', message: 'Не удалось разобрать сделку.' });
+        setState({ kind: 'error', error: 'failed' });
       } else if (isCurrentReview(res.content)) {
         setState({ kind: 'ready', review: res.content });
       } else {
-        setState({ kind: 'error', message: 'Разбор в старом формате — нажми «Повторить».' });
+        setState({ kind: 'error', error: 'legacy' });
       }
     } catch (err) {
       if (!active.current) return;
       const tooMany = err instanceof ApiError && err.status === 429;
-      setState({
-        kind: 'error',
-        message: tooMany ? 'Слишком много разборов подряд. Подожди минуту.' : 'Не удалось разобрать сделку.',
-      });
+      setState({ kind: 'error', error: tooMany ? 'rate_limited' : 'failed' });
     }
   }, [entryId]);
 

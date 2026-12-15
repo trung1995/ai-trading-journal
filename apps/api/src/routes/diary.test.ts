@@ -25,7 +25,7 @@ describe('GET /api/diary', () => {
     expect(res.json()).toEqual({
       error: {
         code: 'unauthorized',
-        message: 'Требуется вход',
+        message: 'Sign-in required',
         requestId: expect.any(String),
       },
     });

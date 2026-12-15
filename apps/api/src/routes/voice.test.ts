@@ -6,6 +6,7 @@ import type { TranscribeFn } from '../ai/transcribe';
 import type { DownloadAudio } from '../storage';
 import { testJwks, tokenFor } from '../../test/auth';
 import { createUser } from '../../test/db';
+import { updateSettings } from '../db/settings';
 
 type TranscribeResult = Awaited<ReturnType<TranscribeFn>>;
 const ok: TranscribeResult = { text: 'Зашёл в лонг по DAX от 18450', model: 'gpt-4o-transcribe', usage: undefined, cost: null };
@@ -21,7 +22,7 @@ async function setup(overrides: Partial<AppDeps> = {}) {
   const path = `${user}/${randomUUID()}.webm`;
   const post = (p = path) => app.inject({ method: 'POST', url: '/api/transcribe', headers, payload: { path: p } });
 
-  return { app, transcribe, downloadAudio, post };
+  return { app, user, transcribe, downloadAudio, post };
 }
 
 describe('POST /api/transcribe', () => {
@@ -37,6 +38,18 @@ describe('POST /api/transcribe', () => {
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ text: ok.text });
     expect(transcribe).toHaveBeenCalledTimes(1);
+    await app.close();
+  });
+
+  it('detects the spoken language by default and uses the coach language once it is set', async () => {
+    const { app, user, transcribe, post } = await setup();
+
+    await post();
+    await updateSettings(user, { coachLanguage: 'ru' });
+    await post();
+
+    expect(transcribe.mock.calls[0]?.[2]).toEqual({ language: undefined });
+    expect(transcribe.mock.calls[1]?.[2]).toEqual({ language: 'ru' });
     await app.close();
   });
 

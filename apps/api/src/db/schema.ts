@@ -1,7 +1,7 @@
 import { pgTable, uuid, text, timestamp, numeric, integer, jsonb, index, unique, check, uniqueIndex, vector } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { authUsers } from 'drizzle-orm/supabase';
-import { SECTION_KEYS, DIARY_TYPES } from '@journal/shared';
+import { SECTION_KEYS, DIARY_TYPES, LOCALES, COACH_LANGUAGES, DEFAULT_SETTINGS } from '@journal/shared';
 import type { DiaryEntryData, TradeReview } from '@journal/shared';
 import type { TradeToolInput, PreSessionToolInput, PostSessionToolInput, UpdatePlanInput, PlanSectionInput } from '@journal/shared';
 
@@ -44,6 +44,20 @@ export const diaryEntries = pgTable('diary_entries', {
   ),
   uniqueIndex('diary_entries_user_idem').on(t.userId, t.idempotencyKey),
   check('diary_entries_trade_has_instrument', sql`${t.type} <> 'trade' OR ${t.instrument} is not null`)
+]).enableRLS();
+
+// Built from the shared constants, so the CHECK and the TypeScript type list the same values.
+const sqlList = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(', '));
+
+// One row per user, created on the first change; a user without a row gets DEFAULT_SETTINGS.
+export const userSettings = pgTable('user_settings', {
+  userId: uuid('user_id').primaryKey().references(() => authUsers.id, { onDelete: 'cascade' }),
+  locale: text('locale', { enum: LOCALES }).notNull().default(DEFAULT_SETTINGS.locale),
+  coachLanguage: text('coach_language', { enum: COACH_LANGUAGES }).notNull().default(DEFAULT_SETTINGS.coachLanguage),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  check('user_settings_locale', sql`${t.locale} in (${sqlList(LOCALES)})`),
+  check('user_settings_coach_language', sql`${t.coachLanguage} in (${sqlList(COACH_LANGUAGES)})`),
 ]).enableRLS();
 
 export const REVIEW_STATUSES = ['pending', 'ready', 'failed'] as const;

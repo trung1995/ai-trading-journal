@@ -16,7 +16,7 @@ export class AppError extends Error {
 export function parseInput<S extends z.ZodType>(schema: S, value: unknown): z.output<S> {
   const result = schema.safeParse(value);
   if (!result.success) {
-    throw new AppError(400, 'validation_failed', 'Проверь данные запроса',
+    throw new AppError(400, 'validation_failed', 'Invalid request data',
       result.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
     );
   }
