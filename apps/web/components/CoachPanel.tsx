@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls } from 'ai';
-import { api, authHeader } from '@/lib/api';
+import { api, authHeader, apiErrorCode } from '@/lib/api';
 import { useRecorder } from '@/lib/useRecorder';
 import { uploadVoice } from '@/lib/voice';
 import { DiaryCard } from '@/components/DiaryCard';
@@ -49,8 +49,8 @@ export function CoachPanel() {
       });
       setVoiceStatus('');
       sendMessage({ text, metadata: { source: 'voice' } });
-    } catch {
-      setVoiceStatus(t.coach.transcribeFailed);
+    } catch (err) {
+      setVoiceStatus(apiErrorCode(err) === 'quota_exceeded' ? t.common.quotaExceeded : t.coach.transcribeFailed);
     }
   });
 
@@ -73,15 +73,15 @@ export function CoachPanel() {
 
     switch (entry.type) {
       case 'trade': {
-        const { type, occurredAt, ...saved } = entry;
+        const { type, ...saved } = entry;
         return addToolOutput({ tool: ENTRY_TOOL_BY_TYPE[type], toolCallId, output: { status: 'saved', saved } });
       }
       case 'pre_session': {
-        const { type, occurredAt, ...saved } = entry;
+        const { type, ...saved } = entry;
         return addToolOutput({ tool: ENTRY_TOOL_BY_TYPE[type], toolCallId, output: { status: 'saved', saved } });
       }
       case 'post_session': {
-        const { type, occurredAt, ...saved } = entry;
+        const { type, ...saved } = entry;
         return addToolOutput({ tool: ENTRY_TOOL_BY_TYPE[type], toolCallId, output: { status: 'saved', saved } });
       }
     }
@@ -190,7 +190,11 @@ export function CoachPanel() {
           </div>
         ))}
 
-        {error && <p role="alert" className="text-sm text-destructive">{t.coach.replyFailed}</p>}
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {apiErrorCode(error) === 'quota_exceeded' ? t.common.quotaExceeded : t.coach.replyFailed}
+          </p>
+        )}
         {recorder.error && <p role="alert" className="text-sm text-destructive">{t.coach.recorder[recorder.error]}</p>}
         {voiceStatus && <p className="text-xs text-muted-foreground">{voiceStatus}</p>}
         <div ref={endRef} />

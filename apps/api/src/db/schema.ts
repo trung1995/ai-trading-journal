@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, numeric, integer, jsonb, index, unique, check, uniqueIndex, vector } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, numeric, integer, jsonb, index, unique, check, uniqueIndex, vector, bigint } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { authUsers } from 'drizzle-orm/supabase';
 import { SECTION_KEYS, DIARY_TYPES, LOCALES, COACH_LANGUAGES, DEFAULT_SETTINGS } from '@journal/shared';
@@ -137,6 +137,40 @@ export const kbChunks = pgTable('kb_chunks', {
   uniqueIndex('kb_chunks_document_position').on(t.documentId, t.position),
   // Operator class must match the query operator: vector_cosine_ops <-> `<=>`.
   index('kb_chunks_embedding_hnsw').using('hnsw', t.embedding.op('vector_cosine_ops')),
+]).enableRLS();
+
+export const inviteCodes = pgTable('invite_codes', {
+  code: text('code').primaryKey(),
+  budgetMicroUsd: bigint('budget_micro_usd', { mode: 'number' }).notNull(),
+  maxUses: integer('max_uses').notNull().default(1),
+  usedCount: integer('used_count').notNull().default(0),
+  note: text('note'),
+  createdAt: createdAt(),
+}, (t) => [
+  check('invite_codes_used_count_range', sql`${t.usedCount} <= ${t.maxUses} AND ${t.usedCount} >= 0`),
+]).enableRLS();
+
+export const userBudgets = pgTable('user_budgets', {
+  userId: userId().primaryKey(),
+  limitMicroUsd: bigint('limit_micro_usd', { mode: 'number' }),
+  inviteCode: text('invite_code').references(() => inviteCodes.code, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+}, (t) => [
+  check('user_budgets_limit_nonnegative', sql`${t.limitMicroUsd} >= 0 OR ${t.limitMicroUsd} IS NULL`),
+]).enableRLS();
+
+export const USAGE_FEATURES = ['chat', 'voice', 'review', 'plan_eval'] as const;
+
+export const usageEvents = pgTable('usage_events', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: userId(),
+  feature: text('feature', { enum: USAGE_FEATURES }).notNull(),
+  model: text('model').notNull(),
+  costMicroUsd: bigint('cost_micro_usd', { mode: 'number' }).notNull(),
+  createdAt: createdAt(),
+}, (t) => [
+  index('usage_events_user_time').on(t.userId, t.createdAt.desc()),
+  check('usage_events_cost_nonnegative', sql`${t.costMicroUsd} >= 0`),
 ]).enableRLS();
 
 export type PlanSection = typeof planSections.$inferSelect;

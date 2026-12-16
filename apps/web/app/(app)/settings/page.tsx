@@ -9,6 +9,7 @@ import { LANGUAGE_SELF_NAMES, useI18n } from '@/lib/i18n';
 import { formatSample } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { BudgetSection } from '@/components/BudgetSection';
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'failed';
 
@@ -117,6 +118,7 @@ export default function SettingsPage() {
         )}
       </section>
 
+      <BudgetSection />
       <section
         aria-labelledby="account-heading"
         className="flex max-w-[760px] flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-5"

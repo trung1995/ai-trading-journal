@@ -19,6 +19,7 @@ import { logCoachMessages } from '../db/coachMessages';
 import { parseInput } from '../errors';
 import { statsTool } from '../ai/statsTool';
 import { safeTimeZone } from '../timeZone';
+import { assertWithinBudget, chargeSafely } from '../usage';
 
 export const chatRoutes: FastifyPluginAsync = async (app) => {
   app.post('/api/chat', {
@@ -27,6 +28,7 @@ export const chatRoutes: FastifyPluginAsync = async (app) => {
   }, async (request, reply) => {
     const { id: conversationId, messages, screen, timeZone: requestedTimeZone } = parseInput(ChatRequest, request.body);
     const timeZone = safeTimeZone(requestedTimeZone);
+    await assertWithinBudget(request);
 
     const started = Date.now();
     const last = messages[messages.length - 1];
@@ -62,6 +64,7 @@ export const chatRoutes: FastifyPluginAsync = async (app) => {
       onFinish: async ({ usage, steps, finalStep, finishReason }) => {
         const usageFromAI = fromAiSDK(usage);
         const cost = calculateCost(finalStep.response.modelId, usageFromAI);
+        await chargeSafely(request.userId, 'chat', finalStep.response.modelId, cost, request.log);
 
         await logSafely(request, () =>
           logCoachMessages(request.userId, [{
@@ -85,10 +88,11 @@ export const chatRoutes: FastifyPluginAsync = async (app) => {
           toolCalls: steps.flatMap((s) => s.toolCalls.map(c => c.toolName))
         }, 'chat finished');
       },
-      onAbort: (event) => {
+      onAbort: async () => {
         const outputEstimate = Math.ceil(streamedChars / 2.8);
         const cost = calculateCost(MODEL_ID, { input: inputTokens, cacheRead: 0, cacheWrite: 0, output: outputEstimate });
         request.log.warn({ inputTokens, outputEstimate, cost, estimated: true }, 'chat aborted');
+        await chargeSafely(request.userId, 'chat', MODEL_ID, cost, request.log);
       },
       onError: ({ error }) => {
         request.log.error({ err: error }, 'chat stream error');

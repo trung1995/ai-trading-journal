@@ -11,10 +11,13 @@ type TokenOptions = {
   expiresIn?: string | number;
   audience?: string;
   signWith?: CryptoKey;
+  inviteCode?: string;
 };
 
 export function tokenFor(userId: string, opts: TokenOptions = {}): Promise<string> {
-  return new SignJWT({ role: 'authenticated' })
+  const metadata = opts.inviteCode ? { user_metadata: { invite_code: opts.inviteCode } } : {};
+
+  return new SignJWT({ role: 'authenticated', ...metadata })
     .setProtectedHeader({ alg: 'ES256', kid: KID })
     .setSubject(userId)
     .setIssuer(`${process.env.SUPABASE_URL}/auth/v1`)

@@ -2,11 +2,15 @@ import { randomUUID } from 'node:crypto';
 import { eq, count } from 'drizzle-orm';
 import { sql as rawSql } from 'drizzle-orm';
 import { db } from '../src/db/client';
-import { diaryEntries } from '../src/db/schema';
+import { diaryEntries, inviteCodes, usageEvents, userBudgets } from '../src/db/schema';
 
-export async function createUser(): Promise<string> {
+type UserOptions = { activated?: boolean; limitMicroUsd?: number | null };
+type InviteOptions = { budgetMicroUsd?: number; maxUses?: number };
+
+export async function createUser({ activated = true, limitMicroUsd = null }: UserOptions = {}): Promise<string> {
   const id = randomUUID();
   await db.execute(rawSql`insert into auth.users (id, email) values (${id}, ${`${id}@test.local`})`);
+  if (activated) await db.insert(userBudgets).values({ userId: id, limitMicroUsd });
   return id;
 }
 
@@ -27,4 +31,14 @@ export async function createTrade(userId: string): Promise<string> {
     .returning({ id: diaryEntries.id });
   if (!row) throw new Error('trade not created');
   return row.id;
+}
+
+export async function createInvite({ budgetMicroUsd = 500_000, maxUses = 1 }: InviteOptions = {}): Promise<string> {
+  const code = `TJ-${randomUUID().slice(0, 8).toUpperCase()}`;
+  await db.insert(inviteCodes).values({ code, budgetMicroUsd, maxUses });
+  return code;
+}
+
+export async function addUsage(userId: string, costMicroUsd: number): Promise<void> {
+  await db.insert(usageEvents).values({ userId, feature: 'chat', model: 'test', costMicroUsd });
 }

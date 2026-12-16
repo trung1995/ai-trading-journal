@@ -23,6 +23,13 @@ export const ru: Messages = {
     toSignUp: 'Нет аккаунта? Регистрация',
     toSignIn: 'Уже есть аккаунт? Вход',
     checkEmail: 'Мы отправили письмо со ссылкой. Подтверди почту и войди.',
+    inviteCode: 'Инвайт-код',
+    inviteHint: 'Приложение в закрытом тесте. Попроси код у автора.',
+    errors: {
+      invite_required: 'Введи инвайт-код.',
+      invite_invalid: 'Код недействителен или уже использован.',
+      not_activated: 'У твоего аккаунта нет действующего инвайт-кода. Попроси у автора новый.',
+    },
   },
   common: {
     loading: 'Загрузка…',
@@ -38,6 +45,7 @@ export const ru: Messages = {
     optional: 'необязательно',
     none: 'нет',
     saveFailed: 'Не удалось сохранить. Попробуй ещё раз.',
+    quotaExceeded: 'Бюджет на AI для теста исчерпан. Всё, что ты сохранил, остаётся доступным.',
     points: (value) => `${value} п.`,
     quote: (text) => `«${text}»`,
   },
@@ -142,6 +150,7 @@ export const ru: Messages = {
       failed: 'Не удалось разобрать сделку.',
       legacy: 'Разбор в старом формате — нажми «Повторить».',
       rate_limited: 'Слишком много разборов подряд. Подожди минуту.',
+      quota_exceeded: 'Бюджет на AI для теста исчерпан.',
     },
   },
   citations: {
@@ -186,5 +195,12 @@ export const ru: Messages = {
     saving: 'Сохраняю…',
     saved: 'Сохранено',
     failed: 'Не удалось сохранить. Попробуй ещё раз.',
+    budget: {
+      title: 'Бюджет на AI',
+      hint: 'Сколько стоили AI-функции во время теста',
+      spent: (spent: string, limit: string, percent: number) => `Использовано ${spent} из ${limit} · ${percent}%`,
+      unlimited: (spent: string) => `Использовано ${spent} · без лимита`,
+      failed: 'Не удалось загрузить бюджет.',
+    },
   },
 };

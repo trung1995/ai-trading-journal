@@ -8,6 +8,7 @@ export type Formatters = {
   day: (date: Date) => string;
   points: (n: number) => string;
   number: (n: number) => string;
+  usd: (microUsd: number) => string;
 };
 
 export function makeFormatters(locale: Locale, t: Messages): Formatters {
@@ -16,6 +17,7 @@ export function makeFormatters(locale: Locale, t: Messages): Formatters {
   const dayFmt = new Intl.DateTimeFormat(tag, { weekday: 'long', day: 'numeric', month: 'long' });
   const pointsFmt = new Intl.NumberFormat(tag, { signDisplay: 'exceptZero', maximumFractionDigits: 2 });
   const numberFmt = new Intl.NumberFormat(tag, { maximumFractionDigits: 6, useGrouping: false });
+  const usdFmt = new Intl.NumberFormat(tag, { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 3 });
 
   return {
     time: (iso) => timeFmt.format(new Date(iso)),
@@ -25,6 +27,7 @@ export function makeFormatters(locale: Locale, t: Messages): Formatters {
     },
     points: (n) => t.common.points(pointsFmt.format(n)),
     number: (n) => numberFmt.format(n),
+    usd: (microUsd) => usdFmt.format(microUsd / 1_000_000),
   };
 }
 

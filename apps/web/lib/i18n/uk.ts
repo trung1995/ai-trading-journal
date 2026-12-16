@@ -23,6 +23,13 @@ export const uk: Messages = {
     toSignUp: 'Немає акаунта? Реєстрація',
     toSignIn: 'Вже є акаунт? Вхід',
     checkEmail: 'Ми надіслали лист із посиланням. Підтверди пошту й увійди.',
+    inviteCode: 'Інвайт-код',
+    inviteHint: 'Застосунок у закритому тесті. Попроси код в автора.',
+    errors: {
+      invite_required: 'Введи інвайт-код.',
+      invite_invalid: 'Код недійсний або вже використаний.',
+      not_activated: 'У твого акаунта немає дійсного інвайт-коду. Попроси в автора новий.',
+    },
   },
   common: {
     loading: 'Завантаження…',
@@ -38,6 +45,7 @@ export const uk: Messages = {
     optional: 'необов’язково',
     none: 'немає',
     saveFailed: 'Не вдалося зберегти. Спробуй ще раз.',
+    quotaExceeded: 'Бюджет на AI для тесту вичерпано. Усе, що ти зберіг, залишається доступним.',
     points: (value) => `${value} п.`,
     quote: (text) => `«${text}»`,
   },
@@ -142,6 +150,7 @@ export const uk: Messages = {
       failed: 'Не вдалося розібрати угоду.',
       legacy: 'Розбір у старому форматі — натисни «Повторити».',
       rate_limited: 'Забагато розборів поспіль. Зачекай хвилину.',
+      quota_exceeded: 'Бюджет на AI для тесту вичерпано.',
     },
   },
   citations: {
@@ -186,5 +195,12 @@ export const uk: Messages = {
     saving: 'Зберігаю…',
     saved: 'Збережено',
     failed: 'Не вдалося зберегти. Спробуй ще раз.',
+    budget: {
+      title: 'Бюджет на AI',
+      hint: 'Скільки коштували AI-функції під час тесту',
+      spent: (spent: string, limit: string, percent: number) => `Використано ${spent} з ${limit} · ${percent}%`,
+      unlimited: (spent: string) => `Використано ${spent} · без ліміту`,
+      failed: 'Не вдалося завантажити бюджет.',
+    },
   },
 };

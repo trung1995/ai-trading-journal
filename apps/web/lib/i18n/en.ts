@@ -1,6 +1,7 @@
 import type { DiaryType, PlanVerdict, SectionKey, TradeVerdict, TradeWarning } from '@journal/shared';
 import type { RecorderError } from '@/lib/useRecorder';
 import type { ReviewError } from '@/lib/useTradeReview';
+import type { AuthError } from '@/lib/authErrors';
 
 // The source of truth for UI text. uk.ts and ru.ts must have the same shape: the Messages type checks it.
 export const en = {
@@ -26,6 +27,13 @@ export const en = {
     toSignUp: 'No account? Sign up',
     toSignIn: 'Already have an account? Sign in',
     checkEmail: 'We sent you a link. Confirm your email, then sign in.',
+    inviteCode: 'Invite code',
+    inviteHint: 'The app is in a closed test. Ask the author for a code.',
+    errors: {
+      invite_required: 'Enter your invite code.',
+      invite_invalid: 'This invite code is invalid or already used.',
+      not_activated: 'Your account has no valid invite code. Ask the author for a new one.',
+    } satisfies Record<AuthError, string>,
   },
   common: {
     loading: 'Loading…',
@@ -43,6 +51,7 @@ export const en = {
     saveFailed: "Couldn't save. Please try again.",
     points: (value: string) => `${value} pts`,
     quote: (text: string) => `“${text}”`,
+    quotaExceeded: 'Your AI budget for the test is used up. Everything you saved stays available.',
   },
   entryTypes: {
     pre_session: 'Pre-session',
@@ -145,6 +154,7 @@ export const en = {
       failed: "Couldn't review the trade.",
       legacy: 'This review is in an old format — press “Retry”.',
       rate_limited: 'Too many reviews in a row. Wait a minute.',
+      quota_exceeded: 'Your AI budget for the test is used up.',
     } satisfies Record<ReviewError, string>,
   },
   citations: {
@@ -189,6 +199,13 @@ export const en = {
     saving: 'Saving…',
     saved: 'Saved',
     failed: "Couldn't save. Please try again.",
+    budget: {
+      title: 'AI budget',
+      hint: 'What AI features have cost during the test',
+      spent: (spent: string, limit: string, percent: number) => `${spent} of ${limit} used · ${percent}%`,
+      unlimited: (spent: string) => `${spent} used · no limit`,
+      failed: "Couldn't load the budget.",
+    },
   },
 };
 

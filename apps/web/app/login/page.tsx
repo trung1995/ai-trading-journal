@@ -1,26 +1,30 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { TrendingUp } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/useSession';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useI18n } from '@/lib/i18n';
+import { isAuthError } from '@/lib/authErrors';
 
 type Mode = 'signin' | 'signup';
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
   const session = useSession();
   const { t } = useI18n();
   const [mode, setMode] = useState<Mode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const searchParams = useSearchParams();
+  const reason = searchParams.get('error');
+  const [inviteCode, setInviteCode] = useState('');
+  const [error, setError] = useState<string | null>(() => (isAuthError(reason) ? t.auth.errors[reason] : null));
 
   useEffect(() => {
     if (session) router.replace('/diary');
@@ -34,12 +38,19 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       if (mode === 'signin') {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
         if (error) setError(error.message);
         return;
       }
-      const { data, error } = await supabase.auth.signUp({ email, password });
-      if (error) setError(error.message);
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { invite_code: inviteCode.trim() } },
+      });
+      if (error) setError(isAuthError(error.message) ? t.auth.errors[error.message] : error.message);
       else if (!data.session) setInfo(t.auth.checkEmail);
     } finally {
       setSubmitting(false);
@@ -88,6 +99,22 @@ export default function LoginPage() {
             />
           </label>
 
+          {!signin && (
+            <label className={labelCls}>
+              {t.auth.inviteCode}
+              <Input
+                required
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                value={inviteCode}
+                onChange={(e) => setInviteCode(e.target.value)}
+                className="h-11"
+              />
+              <span className="text-[12px] font-normal text-muted-foreground">{t.auth.inviteHint}</span>
+            </label>
+          )}
+
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           {info && <p role="status" className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">{info}</p>}
 
@@ -101,5 +128,13 @@ export default function LoginPage() {
         </button>
       </div>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
   );
 }

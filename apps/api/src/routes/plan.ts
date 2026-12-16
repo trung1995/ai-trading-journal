@@ -4,6 +4,8 @@ import { SECTION_KEYS, PlanSectionInput, SectionKey } from '@journal/shared';
 import { getPlan, upsertPlanSection } from '../db/plan';
 import { AppError, parseInput } from '../errors';
 import { evaluatePlan, type EvaluatePlanDeps } from '../mentor/evaluatePlan';
+import { assertWithinBudget, chargeSafely } from '../usage';
+import { MODEL_ID } from '../ai/models';
 
 const Params = z.object({ sectionKey: z.enum(SECTION_KEYS) });
 
@@ -38,8 +40,11 @@ export const planRoutes: FastifyPluginAsync<PlanDeps> = async (app, { mentor }) 
     const plan: Partial<Record<SectionKey, string>> = {};
     for (const row of rows) plan[row.sectionKey] = row.content?.text ?? '';
 
+    await assertWithinBudget(request);
+
     try {
       const result = await evaluatePlan(plan, mentor);
+      await chargeSafely(request.userId, 'plan_eval', MODEL_ID, result.llmCostUsd, request.log);
 
       if (result.rewriteError) {
         request.log.warn({ err: result.rewriteError }, 'query rewrite failed, searched with original texts');
