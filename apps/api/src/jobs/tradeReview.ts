@@ -9,6 +9,7 @@ import { isPermanentError } from './errors';
 import { getTradeStats, localDate } from '../db/stats';
 import { safeTimeZone } from '../timeZone';
 import { computeDayFacts, type TradeForReview } from '../mentor/tradeContext';
+import { chargeSafely } from '../usage';
 
 export type TradeReviewDeps = ReviewTradeDeps;
 
@@ -67,6 +68,7 @@ export async function processTradeReview(raw: TradeReviewJob, deps: TradeReviewD
       model: result.model,
       costUsd: result.llmCostUsd,
     });
+    await chargeSafely(userId, 'review', result.model, result.llmCostUsd, console);
     return { status: 'reviewed', rewritten: result.rewritten, invalidSourceIds: result.invalidSourceIds };
   } catch (err) {
     if (err instanceof Error && isPermanentError(err)) throw new UnrecoverableError(err.message);

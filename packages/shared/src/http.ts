@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const ERROR_CODES = [
   'validation_failed', 'bad_request', 'unauthorized', 'forbidden', 'not_found',
   'conflict', 'payload_too_large', 'unsupported_media_type', 'rate_limited',
-  'internal', 'upstream_failed', 'unavailable',
+  'internal', 'upstream_failed', 'unavailable', 'not_activated', 'quota_exceeded',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 

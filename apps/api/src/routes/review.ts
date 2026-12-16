@@ -5,6 +5,7 @@ import { findOwnEntry, getReview, markReviewFailed, markReviewPending } from '..
 import { enqueueTradeReview, type TradeReviewQueue } from '../queue/tradeReview';
 import { isCurrentReview } from '@journal/shared';
 import { safeTimeZone } from '../timeZone';
+import { assertWithinBudget } from '../usage';
 
 const Params = z.object({ id: z.uuid() });
 const ReviewBody = z.object({ timeZone: z.string().max(64).optional() });
@@ -27,6 +28,7 @@ export const reviewRoutes: FastifyPluginAsync<ReviewDeps> = async (app, { review
       return { status: 'ready', content: existing.content };
     };
 
+    await assertWithinBudget(request);
     await markReviewPending(request.userId, id);
     try {
       await enqueueTradeReview(reviewQueue, { 

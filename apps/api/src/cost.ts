@@ -80,3 +80,9 @@ export function calculateCost(model: string, usage: Usage): number | null {
 
   return (usage.input * p.input + usage.cacheRead * p.cacheRead + (usage.cacheWrite ?? 0) * (p.cacheWrite ?? 0) + usage.output * p.output) / 1e6
 }
+
+// Money is stored as integer micro-dollars (1 = $0.000001). Round to whole nano-dollars first
+// to drop float noise (0.0015 * 1e6 = 1500.0000000000002), then round up in our favour.
+export function toMicroUsd(usd: number): number {
+  return Math.ceil(Math.round(usd * 1e9) / 1e3);
+}

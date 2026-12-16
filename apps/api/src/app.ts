@@ -25,6 +25,8 @@ import { rewriteQueries } from './ai/queryRewrite';
 import { embedTexts } from './ai/embeddings';
 import { evaluatePlanSections } from './ai/planEvaluation';
 import { searchKb } from './db/kb';
+import { requireActive } from './activation';
+import { usageRoutes } from './routes/usage';
 
 export type AppDeps = {
   jwks?: JWTVerifyGetKey;
@@ -123,7 +125,11 @@ export function buildApp(deps: AppDeps = {}) {
   // Routes that need a user. The hook only applies to routes registered inside this scope.
   app.register(async (scope) => {
     scope.decorateRequest('userId', '');
+    scope.decorateRequest('inviteCode', null);
+    scope.decorateRequest('limitMicroUsd', null);
+
     scope.addHook('onRequest', requireUser);
+    scope.addHook('onRequest', requireActive);
 
     await scope.register(rateLimit, {
       global: false,
@@ -138,6 +144,7 @@ export function buildApp(deps: AppDeps = {}) {
     scope.register(diaryRoutes);
     scope.register(reviewRoutes, { reviewQueue })
     scope.register(settingsRoutes);
+    scope.register(usageRoutes);
     scope.register(voiceRoutes, {
       transcribe: deps.transcribe ?? transcribe,
       downloadAudio: deps.downloadAudio ?? downloadAudio,

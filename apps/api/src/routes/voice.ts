@@ -1,10 +1,10 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { storageAs } from '../storage';
-import { transcribe, TranscribeFn } from '../ai/transcribe';
+import { TranscribeFn } from '../ai/transcribe';
 import { DownloadAudio } from '../storage';
 import { AppError, parseInput } from '../errors';
 import { getSettings } from '../db/settings';
+import { assertWithinBudget, chargeSafely } from '../usage';
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const Body = z.object({
@@ -30,9 +30,11 @@ export const voiceRoutes: FastifyPluginAsync<VoiceDeps> = async (app, { transcri
     const { coachLanguage } = await getSettings(request.userId);
     const language = coachLanguage === 'auto' ? undefined : coachLanguage;
 
+    await assertWithinBudget(request);
     const started = Date.now();
     try {
       const result = await transcribe(audio, path.split('/')[1], { language });
+      await chargeSafely(request.userId, 'voice', result.model, result.cost, request.log);
       request.log.info(
         {
           userId: request.userId,

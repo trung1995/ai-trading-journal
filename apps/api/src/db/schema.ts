@@ -166,8 +166,6 @@ export const usageEvents = pgTable('usage_events', {
   userId: userId(),
   feature: text('feature', { enum: USAGE_FEATURES }).notNull(),
   model: text('model').notNull(),
-  inputTokens: integer('input_tokens').notNull(),
-  outputTokens: integer('output_tokens').notNull(),
   costMicroUsd: bigint('cost_micro_usd', { mode: 'number' }).notNull(),
   createdAt: createdAt(),
 }, (t) => [
