@@ -1,4 +1,4 @@
-import { ApiErrorBody } from '@journal/shared';
+import { ApiErrorBody, type ErrorCode } from '@journal/shared';
 import { supabase } from './supabase'
 
 const API = process.env.NEXT_PUBLIC_API_URL;
@@ -39,6 +39,28 @@ export async function api<T>(path: string, init?: RequestInit, retried = false):
   }
 
   const body = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(res.status, ApiErrorBody.safeParse(body).data ?? null);
+  const error = ApiErrorBody.safeParse(body).data ?? null;
+
+  if (res.status === 403 && error?.error.code === 'not_activated') {
+    // The account exists but has no accepted invite: back to the login page with the reason.
+    await supabase.auth.signOut({ scope: 'local' });
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign('/login?error=not_activated');
+    throw new ApiError(403, error);
+  }
+
+  if (!res.ok) throw new ApiError(res.status, error);
   return body as T;
+}
+
+// The error code of a failed API call: from ApiError, or from the JSON body
+// that the AI SDK chat transport puts into Error.message.
+export function apiErrorCode(err: unknown): ErrorCode | null {
+  if (err instanceof ApiError) return err.body?.error.code ?? null;
+  if (!(err instanceof Error)) return null;
+  try {
+    return ApiErrorBody.safeParse(JSON.parse(err.message)).data?.error.code ?? null;
+  } catch {
+    return null;
+  }
 }

@@ -6,7 +6,7 @@ import { usePlan } from '@/lib/plan';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { PlanEvaluation, PlanSectionEvaluation } from '@journal/shared';
-import { api } from '@/lib/api';
+import { api, apiErrorCode } from '@/lib/api';
 import { SectionEvaluation } from '@/components/SectionEvaluation';
 import { useI18n } from '@/lib/i18n';
 
@@ -30,8 +30,8 @@ export default function PlanPage() {
       // An empty JSON object: Fastify rejects a JSON request with no body.
       const result = await api<PlanEvaluation>('/api/plan/evaluate', { method: 'POST', body: JSON.stringify({}) });
       setEvaluation({ result, texts: { ...plan } });
-    } catch {
-      setEvalError(t.plan.evaluateFailed);
+    } catch (err) {
+      setEvalError(apiErrorCode(err) === 'quota_exceeded' ? t.common.quotaExceeded : t.plan.evaluateFailed);
     } finally {
       setEvaluating(false);
     }

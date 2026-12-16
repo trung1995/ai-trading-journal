@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isCurrentReview, type TradeReview } from '@journal/shared';
-import { api, ApiError } from '@/lib/api';
+import { api, apiErrorCode } from '@/lib/api';
 
 // `content` stays unknown until isCurrentReview checks it: old reviews have another shape.
 type ReviewResponse = { status: 'pending' | 'ready' | 'failed'; content?: unknown; error?: string | null };
 
 // Codes, not text: the card shows them in the user's language.
-export type ReviewError = 'timeout' | 'failed' | 'legacy' | 'rate_limited';
+export type ReviewError = 'timeout' | 'failed' | 'legacy' | 'rate_limited' | 'quota_exceeded';
 
 export type ReviewState =
   | { kind: 'idle' }
@@ -63,8 +63,11 @@ export function useTradeReview(entryId: string) {
       }
     } catch (err) {
       if (!active.current) return;
-      const tooMany = err instanceof ApiError && err.status === 429;
-      setState({ kind: 'error', error: tooMany ? 'rate_limited' : 'failed' });
+      const code = apiErrorCode(err);
+      setState({
+        kind: 'error',
+        error: code === 'quota_exceeded' ? 'quota_exceeded' : code === 'rate_limited' ? 'rate_limited' : 'failed',
+      });
     }
   }, [entryId]);
 
