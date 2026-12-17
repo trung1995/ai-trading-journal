@@ -1,4 +1,7 @@
-import { pgTable, uuid, text, timestamp, numeric, integer, jsonb, index, unique, check, uniqueIndex, vector, bigint } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, timestamp, 
+  numeric, integer, jsonb, index, unique, 
+  check, uniqueIndex, vector, bigint, boolean
+} from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { authUsers } from 'drizzle-orm/supabase';
 import { SECTION_KEYS, DIARY_TYPES, LOCALES, COACH_LANGUAGES, DEFAULT_SETTINGS } from '@journal/shared';
@@ -154,6 +157,7 @@ export const userBudgets = pgTable('user_budgets', {
   userId: userId().primaryKey(),
   limitMicroUsd: bigint('limit_micro_usd', { mode: 'number' }),
   inviteCode: text('invite_code').references(() => inviteCodes.code, { onDelete: 'set null' }),
+  demo: boolean('demo').notNull().default(false),
   createdAt: createdAt(),
 }, (t) => [
   check('user_budgets_limit_nonnegative', sql`${t.limitMicroUsd} >= 0 OR ${t.limitMicroUsd} IS NULL`),
