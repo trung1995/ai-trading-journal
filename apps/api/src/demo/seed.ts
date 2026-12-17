@@ -4,9 +4,11 @@ import type { SectionKey } from '@journal/shared';
 // Reviews are written by hand, not generated: instant, free and always the same quality.
 // Dates, facts, plan quotes and knowledge-base quotes are filled in by code on activation.
 
-export type DemoTrade = {
-  daysAgo: number; // 1 = yesterday, relative to activation
-  time: string; // 'HH:MM', UTC
+// Earlier days use a fixed UTC time; today's trades are placed a few hours before activation,
+// so a visitor never sees a trade in the future.
+type When = { daysAgo: number; time: string } | { hoursAgo: number };
+
+export type DemoTrade = When & {
   instrument: string;
   direction: 'long' | 'short';
   entry: number;
@@ -124,7 +126,7 @@ export const DEMO_TRADES: DemoTrade[] = [
     },
   },
   {
-    daysAgo: 1, time: '08:20', instrument: 'DAX', direction: 'long',
+    hoursAgo: 3, instrument: 'DAX', direction: 'long',
     entry: 18700, stop: 18680, take: 18760, resultPoints: 60,
     reason: 'Breakout of the morning high with a retest', emotion: 'calm',
     review: {
@@ -134,7 +136,7 @@ export const DEMO_TRADES: DemoTrade[] = [
     },
   },
   {
-    daysAgo: 1, time: '09:15', instrument: 'DAX', direction: 'long',
+    hoursAgo: 1, instrument: 'DAX', direction: 'long',
     entry: 18750, stop: 18735, take: 18765, resultPoints: 15,
     reason: 'Quick scalp in the middle of the range', emotion: 'bored',
     review: {

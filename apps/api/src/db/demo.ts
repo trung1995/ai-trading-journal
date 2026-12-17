@@ -10,6 +10,7 @@ import { computeDayFacts, computeTradeFacts } from '../mentor/tradeContext';
 
 // Dates are relative to activation, so "how was my week?" always has data.
 function occurredAt(now: Date, t: DemoTrade): Date {
+  if ('hoursAgo' in t) return new Date(now.getTime() - t.hoursAgo * 60 * 60 * 1000);
   const hours = Number(t.time.slice(0, 2));
   const minutes = Number(t.time.slice(3, 5));
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - t.daysAgo, hours, minutes));
@@ -41,15 +42,16 @@ export async function activateDemo(userId: string, now: Date = new Date()): Prom
     );
 
     // Day facts are counted as the trades go, the same way the worker counts them for a real review.
-    const days = new Map<number, { trades: number; points: number; instruments: Set<string> }>();
+    const days = new Map<string, { trades: number; points: number; instruments: Set<string> }>();
 
     for (const t of DEMO_TRADES) {
       const at = occurredAt(now, t);
-      const day = days.get(t.daysAgo) ?? { trades: 0, points: 0, instruments: new Set<string>() };
+      const date = at.toISOString().slice(0, 10);
+      const day = days.get(date) ?? { trades: 0, points: 0, instruments: new Set<string>() };
       day.trades += 1;
       day.points += t.resultPoints ?? 0;
       day.instruments.add(t.instrument);
-      days.set(t.daysAgo, day);
+      days.set(date, day);
 
       const trade = { ...t, reason: t.reason, emotion: t.emotion };
       const violations = t.review.violations.map((v) => ({
@@ -71,7 +73,7 @@ export async function activateDemo(userId: string, now: Date = new Date()): Prom
         facts: {
           ...computeTradeFacts(trade),
           day: computeDayFacts(
-            at.toISOString().slice(0, 10),
+            date,
             { trades: day.trades, totalPoints: day.points, instruments: day.instruments.size },
             t.resultPoints,
           ),

@@ -56,14 +56,16 @@ describe('demo sandbox', () => {
     expect(await trades(user)).toHaveLength(10);
   });
 
-  it('dates the trades relative to today: the newest one is yesterday', async () => {
+  it('dates the trades relative to now: two of them today, none in the future', async () => {
     const user = await createUser({ activated: false });
     await usage(user);
 
+    const now = Date.now();
     const all = await trades(user);
-    const newest = all[all.length - 1];
-    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    expect(newest?.occurredAt.toISOString().slice(0, 10)).toBe(yesterday);
+    const lastFourHours = all.filter((e) => now - e.occurredAt.getTime() < 4 * 60 * 60 * 1000);
+
+    expect(lastFourHours).toHaveLength(2);
+    expect(all.every((e) => e.occurredAt.getTime() < now)).toBe(true);
   });
 
   it('counts day facts and quotes the plan, as a real review does', async () => {
