@@ -148,9 +148,26 @@ export function CoachPanel() {
 
       <div className="flex min-h-64 flex-1 flex-col gap-3 overflow-y-auto p-5">
         {messages.length === 0 && (
-          <p className="max-w-[320px] self-start rounded-2xl rounded-bl-sm bg-muted px-3.5 py-3 text-sm leading-relaxed">
-            {t.coach.greeting}
-          </p>
+          <>
+            <p className="max-w-[320px] self-start rounded-2xl rounded-bl-sm bg-muted px-3.5 py-3 text-sm leading-relaxed">
+              {t.coach.greeting}
+            </p>
+            {/* Starter questions: each one shows a different thing the coach can do. */}
+            <div className="flex flex-col items-start gap-2">
+              <span className="text-xs text-muted-foreground">{t.coach.suggestionsLabel}</span>
+              {t.coach.suggestions.map((text) => (
+                <button
+                  key={text}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => sendMessage({ text })}
+                  className="max-w-[320px] rounded-2xl border border-border px-3.5 py-2 text-left text-sm transition-colors hover:bg-muted disabled:opacity-50"
+                >
+                  {text}
+                </button>
+              ))}
+            </div>
+          </>
         )}
 
         {messages.map((m) => (
