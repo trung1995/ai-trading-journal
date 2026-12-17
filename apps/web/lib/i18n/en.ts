@@ -169,6 +169,13 @@ export const en = {
     title: 'Coach',
     subtitle: 'Logs trades and helps with your plan',
     greeting: 'Tell me about a trade or ask about your plan — by voice or text.',
+    suggestionsLabel: 'Try asking',
+    suggestions: [
+      'How was my week?',
+      'Log a trade: long DAX at 18450, stop 18420, take 18510, closed +60',
+      'What is missing in my trading plan?',
+      'What should I do after a losing trade?',
+    ],
     byVoice: 'By voice',
     preparing: 'The coach is preparing an entry…',
     handled: '✓ Handled',
