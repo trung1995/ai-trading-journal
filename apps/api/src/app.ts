@@ -127,6 +127,8 @@ export function buildApp(deps: AppDeps = {}) {
     scope.decorateRequest('userId', '');
     scope.decorateRequest('inviteCode', null);
     scope.decorateRequest('limitMicroUsd', null);
+    scope.decorateRequest('isAnonymous', false);
+    scope.decorateRequest('isDemo', false);
 
     scope.addHook('onRequest', requireUser);
     scope.addHook('onRequest', requireActive);

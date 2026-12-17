@@ -2,11 +2,11 @@ import { and, eq, lt, sql } from 'drizzle-orm';
 import { db } from './client';
 import { inviteCodes, userBudgets, usageEvents, USAGE_FEATURES } from './schema';
 
-export type Budget = { limitMicroUsd: number | null };
+export type Budget = { limitMicroUsd: number | null; demo: boolean };
 
 export async function getBudget(userId: string): Promise<Budget | null> {
   const [row] = await db
-    .select({ limitMicroUsd: userBudgets.limitMicroUsd })
+    .select({ limitMicroUsd: userBudgets.limitMicroUsd, demo: userBudgets.demo })
     .from(userBudgets)
     .where(eq(userBudgets.userId, userId));
   return row ?? null;
@@ -27,7 +27,7 @@ export async function activate(userId: string, rawCode: string): Promise<Budget 
     const [row] = await tx
       .insert(userBudgets)
       .values({ userId, limitMicroUsd: invite.budgetMicroUsd, inviteCode: code })
-      .returning({ limitMicroUsd: userBudgets.limitMicroUsd });
+      .returning({ limitMicroUsd: userBudgets.limitMicroUsd, demo: userBudgets.demo });
     return row ?? null;
   });
 }

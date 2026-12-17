@@ -13,6 +13,7 @@ export const supabaseJwks: JWTVerifyGetKey = createRemoteJWKSet(
 
 const Claims = z.object({
   sub: z.uuid(),
+  is_anonymous: z.boolean().optional(),
   user_metadata: z.object({ invite_code: z.string().optional() }).optional(),
 });
 
@@ -27,6 +28,7 @@ export function makeRequireUser(jwks: JWTVerifyGetKey) {
       const claims = Claims.parse(payload);
       request.userId = claims.sub;
       request.inviteCode = claims.user_metadata?.invite_code ?? null;
+      request.isAnonymous = claims.is_anonymous ?? false;
     } catch (error) {
       const code = (error as { code?: string }).code;
 

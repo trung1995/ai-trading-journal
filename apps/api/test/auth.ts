@@ -12,12 +12,14 @@ type TokenOptions = {
   audience?: string;
   signWith?: CryptoKey;
   inviteCode?: string;
+  anonymous?: boolean;
 };
 
 export function tokenFor(userId: string, opts: TokenOptions = {}): Promise<string> {
   const metadata = opts.inviteCode ? { user_metadata: { invite_code: opts.inviteCode } } : {};
+  const anonymous = opts.anonymous ? { is_anonymous: true } : {};
 
-  return new SignJWT({ role: 'authenticated', ...metadata })
+  return new SignJWT({ role: 'authenticated', ...metadata, ...anonymous })
     .setProtectedHeader({ alg: 'ES256', kid: KID })
     .setSubject(userId)
     .setIssuer(`${process.env.SUPABASE_URL}/auth/v1`)
