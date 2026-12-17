@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { TranscribeFn } from '../ai/transcribe';
-import { DownloadAudio } from '../storage';
+import type { DeleteAudio, DownloadAudio } from '../storage';
 import { AppError, parseInput } from '../errors';
 import { getSettings } from '../db/settings';
 import { assertWithinBudget, chargeSafely } from '../usage';
@@ -11,9 +11,9 @@ const Body = z.object({
   path: z.string().regex(new RegExp(`^${UUID}/${UUID}\\.(webm|mp4)$`))
 });
 
-export type VoiceDeps = { transcribe: TranscribeFn; downloadAudio: DownloadAudio };
+export type VoiceDeps = { transcribe: TranscribeFn; downloadAudio: DownloadAudio; deleteAudio: DeleteAudio };
 
-export const voiceRoutes: FastifyPluginAsync<VoiceDeps> = async (app, { transcribe, downloadAudio }) => {
+export const voiceRoutes: FastifyPluginAsync<VoiceDeps> = async (app, { transcribe, downloadAudio, deleteAudio }) => {
   app.post('/api/transcribe', {
     config: { rateLimit: { max: 10, timeWindow: '1 minute' } }
   }, async (request) => {
@@ -25,6 +25,11 @@ export const voiceRoutes: FastifyPluginAsync<VoiceDeps> = async (app, { transcri
 
     const audio = await downloadAudio(request.headers.authorization!, path);
     if (!audio) throw new AppError(404, 'not_found', 'Recording not found')
+
+    // We keep only the text: the recording is deleted as soon as it is in memory.
+    await deleteAudio(request.headers.authorization!, path).catch((err) => {
+      request.log.warn({ err }, 'recording delete failed');
+    });
 
     // A set coach language is the trader's spoken language; 'auto' lets the model detect it.
     const { coachLanguage } = await getSettings(request.userId);
