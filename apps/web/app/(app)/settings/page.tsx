@@ -125,7 +125,9 @@ export default function SettingsPage() {
       >
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 id="account-heading" className="text-base font-semibold">{t.settings.account}</h2>
-          <span className="truncate text-sm text-muted-foreground">{session?.user.email}</span>
+          <span className="truncate text-sm text-muted-foreground">
+            {session?.user.is_anonymous ? t.demo.visitor : session?.user.email}
+          </span>
         </div>
         <Button variant="outline" className="h-11 rounded-xl px-[18px]" onClick={() => supabase.auth.signOut()}>
           {t.nav.signOut}

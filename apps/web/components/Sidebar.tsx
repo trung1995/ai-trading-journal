@@ -63,7 +63,9 @@ export function Sidebar() {
           <div className="hidden md:block">
             <NavLink item={SETTINGS} active={pathname.startsWith(SETTINGS.href)} text={t.nav.settings} />
           </div>
-          <span className="truncate px-2 text-xs text-muted-foreground">{session.user.email}</span>
+          <span className="truncate px-2 text-xs text-muted-foreground">
+            {session.user.is_anonymous ? t.demo.visitor : session.user.email}
+          </span>
           <button
             type="button"
             onClick={() => supabase.auth.signOut()}

@@ -29,6 +29,10 @@ export const en = {
     checkEmail: 'We sent you a link. Confirm your email, then sign in.',
     inviteCode: 'Invite code',
     inviteHint: 'The app is in a closed test. Ask the author for a code.',
+    tryDemo: 'Try the demo',
+    tryDemoHint: 'No sign-up: a sandbox with a sample plan, trades and reviews',
+    or: 'or',
+    demoFailed: "Couldn't start the demo. Please try again.",
     errors: {
       invite_required: 'Enter your invite code.',
       invite_invalid: 'This invite code is invalid or already used.',
@@ -206,6 +210,11 @@ export const en = {
       unlimited: (spent: string) => `${spent} used · no limit`,
       failed: "Couldn't load the budget.",
     },
+  },
+  demo: {
+    banner: 'Demo mode: sample data. This sandbox is deleted after 24 hours.',
+    leave: 'Leave the demo',
+    visitor: 'Demo visitor',
   },
 };
 

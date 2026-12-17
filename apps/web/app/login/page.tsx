@@ -57,6 +57,22 @@ function LoginForm() {
     }
   }
 
+  // An anonymous Supabase user: the API seeds a sandbox on the first request.
+  async function tryDemo() {
+    if (submitting) return;
+    setError(null);
+    setInfo(null);
+    setSubmitting(true);
+    try {
+      const { error } = await supabase.auth.signInAnonymously();
+      if (error) setError(t.auth.demoFailed);
+      // On success the session effect above redirects to the diary.
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+
   function switchMode() {
     setMode((m) => (m === 'signin' ? 'signup' : 'signin'));
     setError(null);
@@ -79,6 +95,19 @@ function LoginForm() {
             <h1 className="text-2xl font-semibold tracking-tight">{signin ? t.auth.signInTitle : t.auth.signUpTitle}</h1>
             <p className="text-sm text-muted-foreground">{t.app.tagline}</p>
           </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Button type="button" onClick={tryDemo} disabled={submitting} className="h-11 rounded-xl">
+            {t.auth.tryDemo}
+          </Button>
+          <p className="text-center text-[13px] text-muted-foreground">{t.auth.tryDemoHint}</p>
+        </div>
+
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <span className="h-px flex-1 bg-border" />
+          {t.auth.or}
+          <span className="h-px flex-1 bg-border" />
         </div>
 
         <form onSubmit={submit} className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6">
