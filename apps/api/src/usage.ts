@@ -1,7 +1,8 @@
 import type { FastifyRequest } from 'fastify';
-import { recordUsage, spentMicroUsd, type UsageFeature } from './db/budgets';
+import { demoSpentMicroUsd, recordUsage, spentMicroUsd, type UsageFeature } from './db/budgets';
 import { toMicroUsd } from './cost';
 import { AppError } from './errors';
+import { DEMO_DAILY_CAP_MICRO_USD } from './demo/limits';
 
 type WarnLogger = { warn(obj: object, msg: string): void };
 
@@ -12,6 +13,13 @@ export async function assertWithinBudget(request: FastifyRequest): Promise<void>
   if (limit === null) return;
   if ((await spentMicroUsd(request.userId)) >= limit) {
     throw new AppError(429, 'quota_exceeded', 'The AI budget for this account is used up');
+  }
+  // Each sandbox is small, but anyone can open one: all demo sandboxes share a daily cap.
+  if (request.isDemo) {
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    if ((await demoSpentMicroUsd(since)) >= DEMO_DAILY_CAP_MICRO_USD) {
+      throw new AppError(429, 'quota_exceeded', 'The demo budget for today is used up');
+    }
   }
 }
 

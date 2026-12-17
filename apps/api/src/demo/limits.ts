@@ -1,0 +1,2 @@
+export const DEMO_BUDGET_MICRO_USD = 50_000;
+export const DEMO_DAILY_CAP_MICRO_USD = 2_000_000;

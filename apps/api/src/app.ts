@@ -15,7 +15,7 @@ import type { FastifyError } from 'fastify';
 import rateLimit from '@fastify/rate-limit';
 import { JWTVerifyGetKey } from 'jose';
 import { transcribe, type TranscribeFn } from './ai/transcribe';
-import { downloadAudio, type DownloadAudio } from './storage';
+import { deleteAudio, downloadAudio, type DownloadAudio, type DeleteAudio } from './storage';
 import { createTradeReviewQueue, TradeReviewQueue } from './queue/tradeReview';
 import { createRedis } from './queue/connection';
 import { reviewRoutes } from './routes/review';
@@ -32,6 +32,7 @@ export type AppDeps = {
   jwks?: JWTVerifyGetKey;
   transcribe?: TranscribeFn;
   downloadAudio?: DownloadAudio;
+  deleteAudio?: DeleteAudio;
   reviewQueue?: TradeReviewQueue;
   planMentor?: EvaluatePlanDeps;
 };
@@ -127,6 +128,8 @@ export function buildApp(deps: AppDeps = {}) {
     scope.decorateRequest('userId', '');
     scope.decorateRequest('inviteCode', null);
     scope.decorateRequest('limitMicroUsd', null);
+    scope.decorateRequest('isAnonymous', false);
+    scope.decorateRequest('isDemo', false);
 
     scope.addHook('onRequest', requireUser);
     scope.addHook('onRequest', requireActive);
@@ -148,6 +151,7 @@ export function buildApp(deps: AppDeps = {}) {
     scope.register(voiceRoutes, {
       transcribe: deps.transcribe ?? transcribe,
       downloadAudio: deps.downloadAudio ?? downloadAudio,
+      deleteAudio: deps.deleteAudio ?? deleteAudio,
     });
   });
 

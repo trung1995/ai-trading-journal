@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { buildApp, type AppDeps } from '../app';
 import { sql } from '../db/client';
 import type { TranscribeFn } from '../ai/transcribe';
-import type { DownloadAudio } from '../storage';
+import type { DownloadAudio, DeleteAudio } from '../storage';
 import { testJwks, tokenFor } from '../../test/auth';
 import { createUser } from '../../test/db';
 import { updateSettings } from '../db/settings';
@@ -14,7 +14,8 @@ const ok: TranscribeResult = { text: 'Зашёл в лонг по DAX от 18450
 async function setup(overrides: Partial<AppDeps> = {}) {
   const transcribe = vi.fn<TranscribeFn>().mockResolvedValue(ok);
   const downloadAudio = vi.fn<DownloadAudio>().mockResolvedValue(new Blob(['fake audio']));
-  const app = buildApp({ jwks: testJwks, transcribe, downloadAudio, ...overrides });
+  const deleteAudio = vi.fn<DeleteAudio>().mockResolvedValue();
+  const app = buildApp({ jwks: testJwks, transcribe, downloadAudio, deleteAudio, ...overrides });
   await app.ready();
 
   const user = await createUser();
@@ -22,7 +23,7 @@ async function setup(overrides: Partial<AppDeps> = {}) {
   const path = `${user}/${randomUUID()}.webm`;
   const post = (p = path) => app.inject({ method: 'POST', url: '/api/transcribe', headers, payload: { path: p } });
 
-  return { app, user, transcribe, downloadAudio, post };
+  return { app, user, transcribe, deleteAudio, downloadAudio, post };
 }
 
 describe('POST /api/transcribe', () => {
@@ -83,6 +84,18 @@ describe('POST /api/transcribe', () => {
 
     expect(statuses).toEqual([...Array(10).fill(200), 429, 429]);
     expect(transcribe).toHaveBeenCalledTimes(10);
+    await app.close();
+  });
+
+  it('deletes the recording once it is downloaded, even if transcription fails', async () => {
+    const { app, deleteAudio, post } = await setup({
+      transcribe: vi.fn<TranscribeFn>().mockRejectedValue(new Error('provider down')),
+    });
+
+    const res = await post();
+
+    expect(res.statusCode).toBe(502);
+    expect(deleteAudio).toHaveBeenCalledTimes(1);
     await app.close();
   });
 });
