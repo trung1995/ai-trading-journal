@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { I18nProvider } from "@/lib/i18n";
 import { Inter, IBM_Plex_Mono } from 'next/font/google';
@@ -15,19 +14,21 @@ const plexMono = IBM_Plex_Mono({
   variable: '--font-plex-mono',
 });
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const description =
+  'Log trades by voice. An AI coach reviews each one against your own trading plan and cites its sources. Try the demo, no sign-up.';
 
 export const metadata: Metadata = {
-  title: "Trading Journal",
-  description: "A trading journal with an AI coach: log trades by voice and check them against your plan",
+  // Absolute URLs for the preview image: link previews are fetched from outside the app.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://ai-trading-journal-ruby.vercel.app'),
+  title: 'Trading Journal — AI coach for traders',
+  description,
+  openGraph: {
+    title: 'Trading Journal — an AI coach that checks every trade against your plan',
+    description,
+    siteName: 'Trading Journal',
+    type: 'website',
+  },
+  twitter: { card: 'summary_large_image' },
 };
 
 export const viewport: Viewport = {
@@ -38,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className="h-full antialiased"
     >
       <body className={`${inter.variable} ${plexMono.variable} font-sans antialiased`}>
         <I18nProvider>{children}</I18nProvider>
