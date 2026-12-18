@@ -112,7 +112,11 @@ function todayStats(entries: DiaryEntry[]) {
   return {
     trades: trades.length,
     points: trades.reduce((sum, t) => sum + (t.resultPoints ?? 0), 0),
-    violations: todays.reduce((n, e) => n + (e.type === 'post_session' ? e.violations.length : 0), 0),
+    // Rules broken today: from post-session notes and from the reviews of today's trades.
+    violations: todays.reduce(
+      (n, e) => n + (e.type === 'post_session' ? e.violations.length : e.type === 'trade' ? (e.review?.violations ?? 0) : 0),
+      0,
+    ),
   };
 }
 
