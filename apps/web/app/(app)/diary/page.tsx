@@ -62,7 +62,7 @@ export default function DiaryPage() {
 
       {showForm && <ManualTradeForm onSaved={() => { setShowForm(false); load(); }} />}
 
-      <div className="grid max-w-[760px] grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid max-w-[760px] grid-cols-3 gap-2 sm:gap-3">
         <Stat label={t.diary.tradesToday} value={String(stats.trades)} />
         <Stat
           label={t.diary.dayResult}
@@ -96,9 +96,9 @@ export default function DiaryPage() {
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: 'profit' | 'loss' }) {
   return (
-    <div className="rounded-[14px] border border-border bg-card px-4 py-3.5">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={cn('mt-1 font-mono text-[22px] font-medium', tone === 'loss' && 'text-loss', tone === 'profit' && 'text-primary')}>
+    <div className="rounded-[14px] border border-border bg-card px-3 py-3 sm:px-4 sm:py-3.5">
+      <p className="text-xs leading-tight text-muted-foreground">{label}</p>
+      <p className={cn('mt-1 font-mono text-lg font-medium sm:text-[22px]', tone === 'loss' && 'text-loss', tone === 'profit' && 'text-primary')}>
         {value}
       </p>
     </div>
