@@ -1,7 +1,7 @@
 import { and, desc, eq, getTableColumns, sql } from 'drizzle-orm';
-import type { DiaryEntryInput } from '@journal/shared';
+import { ReviewSummary, type DiaryEntryInput } from '@journal/shared';
 import { db } from './client';
-import { diaryEntries, type DiaryEntry, NewDiaryEntry } from './schema';
+import { diaryEntries, tradeReviews, type DiaryEntry, NewDiaryEntry } from './schema';
 import { type DiaryCursor, encodeCursor } from '../cursor';
 
 function toRow(userId: string, input: DiaryEntryInput, rawTranscript?: string): NewDiaryEntry {
@@ -68,17 +68,40 @@ export async function listDiaryEntries(
     : byUser;
 
   const rows = await db
-    .select()
+    .select({
+      entry: diaryEntries,
+      verdict: sql<string | null>`${tradeReviews.content}->>'verdict'`,
+      violations: sql<number | null>`jsonb_array_length(${tradeReviews.content}->'violations')`,
+    })
     .from(diaryEntries)
+    // Only ready reviews of the current shape; a trade without one gets review: null.
+    .leftJoin(
+      tradeReviews,
+      and(
+        eq(tradeReviews.entryId, diaryEntries.id),
+        eq(tradeReviews.status, 'ready'),
+        sql`${tradeReviews.content}->>'version' = '2'`,
+      ),
+    )
     .where(where)
     .orderBy(desc(diaryEntries.occurredAt), desc(diaryEntries.id))
     .limit(limit + 1)
 
   const page = rows.slice(0, limit);
-  const last = page.at(-1);
+  const last = page.at(-1)?.entry;
   const nextCursor = rows.length > limit && last
     ? encodeCursor({ t: last.occurredAt.toISOString(), id: last.id })
     : null;
 
-  return { entries: page.map(fromRow), nextCursor };
+  const entries = page.map((row) => ({
+    ...fromRow(row.entry),
+    ...(row.entry.type === 'trade' && { review: toReviewSummary(row.verdict, row.violations) }),
+  }));
+  return { entries, nextCursor };
+}
+
+// The values come from jsonb, so they are checked like any input: an old or broken review gives null.
+function toReviewSummary(verdict: string | null, violations: number | null): ReviewSummary | null {
+  const parsed = ReviewSummary.safeParse({ verdict, violations });
+  return parsed.success ? parsed.data : null;
 }

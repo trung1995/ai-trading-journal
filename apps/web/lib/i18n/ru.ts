@@ -137,6 +137,7 @@ export const ru: Messages = {
   },
   review: {
     run: 'Разобрать сделку →',
+    open: 'Открыть разбор →',
     loading: 'Ментор разбирает сделку…',
     label: 'Разбор сделки',
     mentor: 'Ментор',
@@ -164,6 +165,8 @@ export const ru: Messages = {
     label: 'AI-коуч',
     title: 'Коуч',
     subtitle: 'Записывает сделки и помогает с планом',
+    open: 'Спросить коуча',
+    close: 'Закрыть коуча',
     greeting: 'Расскажи о сделке или спроси про план — голосом или текстом.',
     suggestionsLabel: 'Попробуй спросить',
     suggestions: [

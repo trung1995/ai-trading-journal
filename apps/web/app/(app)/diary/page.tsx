@@ -62,14 +62,15 @@ export default function DiaryPage() {
 
       {showForm && <ManualTradeForm onSaved={() => { setShowForm(false); load(); }} />}
 
-      <div className="grid max-w-[760px] grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat label={t.diary.tradesToday} value={String(stats.trades)} />
+      <div className="grid max-w-[760px] grid-cols-3 gap-2 sm:gap-3">
+        {/* Until the diary loads there is nothing to count: a dash, not a misleading zero. */}
+        <Stat label={t.diary.tradesToday} value={loaded ? String(stats.trades) : '—'} />
         <Stat
           label={t.diary.dayResult}
-          value={fmt.points(stats.points)}
-          tone={stats.points < 0 ? 'loss' : stats.points > 0 ? 'profit' : undefined}
+          value={loaded ? fmt.points(stats.points) : '—'}
+          tone={loaded && stats.points < 0 ? 'loss' : loaded && stats.points > 0 ? 'profit' : undefined}
         />
-        <Stat label={t.diary.violations} value={String(stats.violations)} />
+        <Stat label={t.diary.violations} value={loaded ? String(stats.violations) : '—'} />
       </div>
 
       {loaded && entries.length === 0 && (
@@ -96,9 +97,10 @@ export default function DiaryPage() {
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: 'profit' | 'loss' }) {
   return (
-    <div className="rounded-[14px] border border-border bg-card px-4 py-3.5">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={cn('mt-1 font-mono text-[22px] font-medium', tone === 'loss' && 'text-loss', tone === 'profit' && 'text-primary')}>
+    <div className="flex flex-col rounded-[14px] border border-border bg-card px-3 py-3 sm:px-4 sm:py-3.5">
+      <p className="text-xs leading-tight text-muted-foreground">{label}</p>
+      {/* Pushed to the bottom: values line up even when one label wraps and another doesn't. */}
+      <p className={cn('mt-auto pt-1 font-mono text-lg font-medium sm:text-[22px]', tone === 'loss' && 'text-loss', tone === 'profit' && 'text-primary')}>
         {value}
       </p>
     </div>
@@ -112,7 +114,11 @@ function todayStats(entries: DiaryEntry[]) {
   return {
     trades: trades.length,
     points: trades.reduce((sum, t) => sum + (t.resultPoints ?? 0), 0),
-    violations: todays.reduce((n, e) => n + (e.type === 'post_session' ? e.violations.length : 0), 0),
+    // Rules broken today: from post-session notes and from the reviews of today's trades.
+    violations: todays.reduce(
+      (n, e) => n + (e.type === 'post_session' ? e.violations.length : e.type === 'trade' ? (e.review?.violations ?? 0) : 0),
+      0,
+    ),
   };
 }
 

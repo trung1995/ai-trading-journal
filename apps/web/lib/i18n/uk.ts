@@ -137,6 +137,7 @@ export const uk: Messages = {
   },
   review: {
     run: 'Розібрати угоду →',
+    open: 'Відкрити розбір →',
     loading: 'Ментор розбирає угоду…',
     label: 'Розбір угоди',
     mentor: 'Ментор',
@@ -164,6 +165,8 @@ export const uk: Messages = {
     label: 'AI-коуч',
     title: 'Коуч',
     subtitle: 'Записує угоди й допомагає з планом',
+    open: 'Запитати коуча',
+    close: 'Закрити коуча',
     greeting: 'Розкажи про угоду або запитай про план — голосом або текстом.',
     suggestionsLabel: 'Спробуй запитати',
     suggestions: [

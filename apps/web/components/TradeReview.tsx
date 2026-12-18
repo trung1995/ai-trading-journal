@@ -1,6 +1,11 @@
 'use client';
 
-import { isTradeWarning, type TradeReview, type TradeVerdict } from '@journal/shared';
+import { 
+  isTradeWarning, 
+  type TradeReview, 
+  type TradeVerdict,
+  type ReviewSummary,
+} from '@journal/shared';
 import { useTradeReview } from '@/lib/useTradeReview';
 import { Citations } from '@/components/Citations';
 import { useI18n } from '@/lib/i18n';
@@ -12,13 +17,23 @@ const VERDICT_STYLE: Record<TradeVerdict, string> = {
   unclear: 'bg-muted text-muted-foreground',
 };
 
-export function TradeReviewSection({ entryId }: { entryId: string }) {
+export function TradeReviewSection({ entryId, summary }: { entryId: string; summary?: ReviewSummary | null }) {
   const { state, run } = useTradeReview(entryId);
   const { t } = useI18n();
 
   switch (state.kind) {
     case 'idle':
-      return (
+      // A ready review shows its verdict on the card; opening it is free (it is already stored).
+      return summary ? (
+        <div className="flex flex-wrap items-center gap-3 py-2">
+          <span className={cn('rounded-lg px-2 py-0.5 text-xs font-medium', VERDICT_STYLE[summary.verdict])}>
+            {t.review.verdicts[summary.verdict]}
+          </span>
+          <button type="button" onClick={run} className="text-sm font-medium text-primary hover:underline">
+            {t.review.open}
+          </button>
+        </div>
+      ) : (
         <button type="button" onClick={run} className="self-start py-2 text-sm font-medium text-primary hover:underline">
           {t.review.run}
         </button>

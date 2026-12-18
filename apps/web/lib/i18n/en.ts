@@ -141,6 +141,7 @@ export const en = {
   },
   review: {
     run: 'Review trade →',
+    open: 'Open review →',
     loading: 'The mentor is reviewing the trade…',
     label: 'Trade review',
     mentor: 'Mentor',
@@ -168,6 +169,8 @@ export const en = {
     label: 'AI coach',
     title: 'Coach',
     subtitle: 'Logs trades and helps with your plan',
+    open: 'Ask the coach',
+    close: 'Close the coach',
     greeting: 'Tell me about a trade or ask about your plan — by voice or text.',
     suggestionsLabel: 'Try asking',
     suggestions: [

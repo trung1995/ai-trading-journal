@@ -24,7 +24,7 @@ function NavLink({ item, active, text }: { item: NavItem; active: boolean; text:
       href={item.href}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex h-11 items-center gap-2.5 rounded-xl px-3 text-sm font-medium transition-colors',
+        'flex h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-2 text-[13px] font-medium transition-colors md:gap-2.5 md:px-3 md:text-sm',
         active ? 'bg-accent font-semibold text-accent-foreground' : 'hover:bg-muted',
       )}
     >
@@ -40,15 +40,15 @@ export function Sidebar() {
   const { t } = useI18n();
 
   return (
-    <aside className="flex flex-col gap-6 border-b border-border bg-card px-4 py-6 md:sticky md:top-0 md:h-dvh md:border-b-0 md:border-r">
+    <aside className="flex items-center gap-3 border-b border-border bg-card px-4 py-3 md:sticky md:top-0 md:h-dvh md:flex-col md:items-stretch md:gap-6 md:border-b-0 md:border-r md:py-6">
       <div className="flex items-center gap-2.5 px-2">
         <div className="flex size-8 items-center justify-center rounded-[10px] bg-primary text-primary-foreground">
           <TrendingUp className="size-[18px]" />
         </div>
-        <span className="text-[15px] font-semibold">{t.app.name}</span>
+        <span className="hidden text-[15px] font-semibold md:inline">{t.app.name}</span>
       </div>
 
-      <nav aria-label={t.nav.sections} className="flex flex-wrap gap-1 md:flex-col">
+      <nav aria-label={t.nav.sections} className="flex gap-0.5 md:flex-col md:gap-1">
         {NAV.map((item) => (
           <NavLink key={item.href} item={item} active={pathname.startsWith(item.href)} text={t.nav[item.label]} />
         ))}
@@ -59,7 +59,7 @@ export function Sidebar() {
       </nav>
 
       {session && (
-        <div className="mt-auto flex flex-col gap-2">
+        <div className="mt-auto hidden flex-col gap-2 md:flex">
           <div className="hidden md:block">
             <NavLink item={SETTINGS} active={pathname.startsWith(SETTINGS.href)} text={t.nav.settings} />
           </div>

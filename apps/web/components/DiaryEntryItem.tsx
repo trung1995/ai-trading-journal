@@ -1,9 +1,9 @@
-import type { DiaryEntryInput } from '@journal/shared';
+import type { DiaryEntryInput, ReviewSummary } from '@journal/shared';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { TradeReviewSection } from '@/components/TradeReview';
 
-export type DiaryEntry = DiaryEntryInput & { id: string; occurredAt: string };
+export type DiaryEntry = DiaryEntryInput & { id: string; occurredAt: string; review?: ReviewSummary | null };
 export type TradeEntry = Extract<DiaryEntry, { type: 'trade' }>;
 
 export function DiaryEntryItem({ entry }: { entry: DiaryEntry }) {
@@ -73,7 +73,7 @@ function TradeBody({ trade }: { trade: TradeEntry }) {
           </span>
         )}
       </div>
-      <TradeReviewSection entryId={trade.id} />
+      <TradeReviewSection entryId={trade.id} summary={trade.review ?? null} />
     </>
   );
 }
