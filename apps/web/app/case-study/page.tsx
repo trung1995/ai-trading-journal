@@ -19,8 +19,8 @@ const DECISIONS: Decision[] = [
   {
     title: 'Trade review runs as a background job',
     decision:
-      'Saving a trade only enqueues a review. A BullMQ worker builds it: search queries, embeddings, retrieval, one model call, checks.',
-    why: 'A review takes several seconds and depends on two AI providers that can fail. The trade must save instantly, and a provider error must not lose it. The queue retries 4 times with exponential backoff, and the job id is derived from the entry, so a retry or a double click never creates a second review.',
+      'Asking for a review only enqueues a job, and the request returns at once. A BullMQ worker builds the review: search queries, embeddings, retrieval, one model call, checks.',
+    why: 'A review takes several seconds and depends on two AI providers that can fail. Holding an HTTP request open that long is fragile: a phone that drops the connection loses a result that is already paid for, and a provider error needs retries. The queue retries 4 times with exponential backoff, and the job id is derived from the entry, so a retry or a double click never creates a second review.',
     tradeOff:
       'Redis and a worker process to run and pay for. The UI polls until the review is ready, so it appears a few seconds after the trade.',
   },
@@ -126,7 +126,7 @@ export default function CaseStudy() {
         <Section title="In 30 seconds">
           <ul className="flex list-disc flex-col gap-2 pl-5">
             <li>Log trades by voice or text; the coach fills a card, the trader accepts it.</li>
-            <li>Each trade is reviewed in the background against the plan, with quoted rules and cited sources.</li>
+            <li>Any trade can be reviewed against the plan in the background, with quoted rules and cited sources.</li>
             <li>Retrieval eval on a golden set: recall@3 = 1.00, MRR@3 = 0.92.</li>
             <li>AI cost is capped per account; a coach reply costs about $0.0002.</li>
             <li>Next.js · Fastify · BullMQ/Redis · Supabase (Postgres, pgvector, Auth) · Vercel AI SDK · Claude Haiku · OpenAI.</li>

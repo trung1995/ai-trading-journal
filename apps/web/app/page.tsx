@@ -26,7 +26,7 @@ const FEATURES: Feature[] = [
   },
   {
     title: 'Every trade reviewed against your plan',
-    text: 'After each trade a review runs in the background. It quotes the exact rule from your plan, computes risk-reward in code, and links every tip to the knowledge-base section it came from.',
+    text: 'Ask for a review of any trade and it runs in the background. It quotes the exact rule from your plan, computes risk-reward in code, and links every tip to the knowledge-base section it came from.',
     image: reviewShot,
     alt: 'A trade review listing two plan violations with quoted rules and an expanded source',
   },
@@ -94,7 +94,7 @@ export default function Landing() {
             An AI coach that checks every trade against your own plan
           </h1>
           <p className="max-w-2xl text-lg text-pretty text-muted-foreground">
-            Log trades by voice. Each one gets a review that quotes the rule you broke and shows where the advice comes from.
+            Log trades by voice, then get a review that quotes the rule you broke and shows where the advice comes from.
           </p>
           <div className="flex flex-wrap items-start justify-center gap-3">
             <TryDemoButton />
